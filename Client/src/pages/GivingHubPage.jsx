@@ -9,23 +9,23 @@ import { donationService } from '../services/donationService';
 import './GivingHubPage.css';
 
 const TYPE_BADGE_VARIANT = { Monetary: 'default', Meal: 'info', 'In-Kind': 'warning' };
-const PAYMENT_METHOD_LABEL = { CARD: 'Credit / Debit Card', CASH: 'Cash Payment', CHECK: 'Check' };
+const PAYMENT_METHOD_LABEL = { CardPayment: 'Credit / Debit Card', CashPayment: 'Cash Payment', CheckPayment: 'Check' };
 const DELIVERY_LABEL = { Meal: 'Kitchen Drop-off', 'In-Kind': 'Physical Delivery' };
 
 // Server DonationResponse -> row shape used by the table and the receipt modal.
 const toReceiptRow = (donation) => ({
   id: donation.donationId,
-  date: donation.issuedAt
-    ? new Date(donation.issuedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  date: donation.timestamp
+    ? new Date(donation.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     : '',
   ref: donation.receiptNumber,
-  type: donation.type,
-  typeBadgeVariant: TYPE_BADGE_VARIANT[donation.type] || 'default',
+  type: donation.donationType,
+  typeBadgeVariant: TYPE_BADGE_VARIANT[donation.donationType] || 'default',
   description: donation.description,
   value: donation.amount,
   paymentMethod:
-    PAYMENT_METHOD_LABEL[donation.paymentMethod] || donation.transactionRef || DELIVERY_LABEL[donation.type] || '',
-  status: 'COMPLETED',
+    PAYMENT_METHOD_LABEL[donation.paymentMethod] || DELIVERY_LABEL[donation.donationType] || '',
+  status: donation.status || 'COMPLETED',
   statusVariant: 'success',
 });
 

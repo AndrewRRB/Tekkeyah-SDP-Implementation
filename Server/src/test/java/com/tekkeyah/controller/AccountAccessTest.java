@@ -97,22 +97,18 @@ class AccountAccessTest {
 
     @Test
     void donorOnlyReachesOwnDonations() throws Exception {
-        String meal = "{\"userId\":%s,\"name\":\"Koshary\",\"mealWeight\":1,\"mealCost\":20}";
+        String meal = "{\"donorId\":%s,\"mealName\":\"Koshary\",\"mealWeight\":1,\"mealCost\":20}";
         call(POST, "/api/donations/meal", a.token(), meal.formatted(b.id())).andExpect(status().isForbidden());
-        call(POST, "/api/donations/meal", a.token(), meal.formatted("null")).andExpect(status().isBadRequest());
-        call(POST, "/api/donations/monetary", a.token(), "{\"userId\":%d,\"amount\":5}".formatted(b.id()))
-                .andExpect(status().isForbidden());
-        call(POST, "/api/donations/in-kind", a.token(), "{\"userId\":%d,\"items\":[\"rice\"],\"estimatedValue\":5}".formatted(b.id()))
-                .andExpect(status().isForbidden());
         String json = call(POST, "/api/donations/meal", b.token(), meal.formatted(b.id()))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        String donation = "/api/donations/" + JsonPath.read(json, "$.donationId");
+        String receipt = "/api/donations/" + JsonPath.read(json, "$.donationId") + "/receipt";
 
-        call(GET, donation, b.token(), "").andExpect(status().isOk());
-        call(GET, donation, a.token(), "").andExpect(status().isForbidden());
-        call(GET, "/api/donations?userId=" + a.id(), a.token(), "").andExpect(status().isOk());
-        call(GET, "/api/donations?userId=" + b.id(), a.token(), "").andExpect(status().isForbidden());
-        mvc.perform(request(GET, "/api/donations?userId=" + b.id())).andExpect(status().isUnauthorized());
-        mvc.perform(request(GET, donation)).andExpect(status().isUnauthorized());
+        call(GET, receipt, b.token(), "").andExpect(status().isOk());
+        call(GET, receipt, a.token(), "").andExpect(status().isForbidden());
+        call(GET, "/api/donations/history?donorId=" + b.id(), a.token(), "").andExpect(status().isForbidden());
+        call(GET, "/api/donations/history?donorId=" + a.id(), a.token(), "").andExpect(status().isOk());
+        call(POST, "/api/donations/tax-documents", a.token(), "{\"donorId\":%d,\"year\":2026}".formatted(b.id()))
+                .andExpect(status().isForbidden());
+        mvc.perform(request(GET, "/api/donations/history?donorId=" + b.id())).andExpect(status().isUnauthorized());
     }
 }

@@ -80,6 +80,11 @@ public class GlobalExceptionHandler {
         return body(HttpStatus.CONFLICT, e.getMessage());
     }
 
+    @ExceptionHandler(PaymentFailedException.class)
+    public ResponseEntity<Map<String, String>> paymentFailed(PaymentFailedException e) {
+        return body(HttpStatus.PAYMENT_REQUIRED, e.getMessage());
+    }
+
     private ResponseEntity<Map<String, String>> body(HttpStatus status, String message) {
         return ResponseEntity.status(status).body(Map.of("error", String.valueOf(message)));
     }

@@ -1,55 +1,71 @@
 package com.tekkeyah.model.entity;
 
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+
 import java.util.UUID;
 
-// Depends on DonationPayment from outside the donation classes section (Payment hierarchy)
-// import com.tekkeyah.model.entity.DonationPayment;
-
+/**
+ * ============================================================================
+ * PATTERN : FACTORY METHOD (concrete PRODUCT, built by MonetaryDonationCreator)
+ * PART    : MonetaryDonation, in the DONATIONS box of the diagram
+ * ----------------------------------------------------------------------------
+ * HOW IT CONNECTS
+ *   - payment: the DonationPayment (PAYMENTS box) that moved the money. The
+ *     facade charges it first; process() refuses to run unless that payment
+ *     is COMPLETED, so a gift is never recorded for money that never arrived.
+ *   - transactionRefID: the reference printed on the receipt.
+ * ============================================================================
+ */
 @Entity
 @Table(name = "monetary_donations")
 public class MonetaryDonation extends Donation {
 
-    // Depends on DonationPayment from outside the donation classes section (Payment hierarchy)
-    // private DonationPayment payment;
+    @OneToOne(cascade = CascadeType.ALL)
+    @JoinColumn(name = "payment_id", unique = true)
+    private DonationPayment payment;
 
+    @Column(name = "transaction_ref_id")
     private String transactionRefID;
 
     public MonetaryDonation() {
         super();
     }
 
-    public MonetaryDonation(double amount) {
+    public MonetaryDonation(double amount, DonationPayment payment) {
         super(amount);
-    }
-
-    // Depends on DonationPayment from outside the donation classes section (Payment hierarchy)
-    // public DonationPayment getPayment() {
-    //     return payment;
-    // }
-    // public void setPayment(DonationPayment payment) {
-    //     this.payment = payment;
-    // }
-
-    public String getTransactionRefID() {
-        return transactionRefID;
-    }
-
-    public void setTransactionRefID(String transactionRefID) {
-        this.transactionRefID = transactionRefID;
+        this.payment = payment;
     }
 
     @Override
     public void process() {
-        // Depends on payment from outside the donation classes section:
-        // if (payment != null) {
-        //     payment.process();
-        // }
-        if (this.transactionRefID == null || this.transactionRefID.isEmpty()) {
-            this.transactionRefID = "TXN-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        if (payment == null) {
+            throw new IllegalStateException("a monetary donation needs a payment");
         }
-        System.out.println("Processing monetary donation of amount: $" + amount + " with Ref ID: " + transactionRefID);
-        notifyObservers("Monetary donation of $" + amount + " processed. Ref: " + transactionRefID);
+        if (payment.getStatus() != PaymentStatus.COMPLETED) {
+            throw new IllegalStateException("payment is " + payment.getStatus() + ", donation not recorded");
+        }
+        if (transactionRefID == null || transactionRefID.isBlank()) {
+            transactionRefID = "TXN-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        }
+        notifyObservers("Thank you! Your donation of " + amount + " was received. Ref: " + transactionRefID);
     }
+
+    @Override
+    public String getDonationType() {
+        return "Monetary";
+    }
+
+    @Override
+    public String describe() {
+        return "Monetary gift, transaction " + transactionRefID;
+    }
+
+    public DonationPayment getPayment() { return payment; }
+
+    public String getTransactionRefID() { return transactionRefID; }
 }

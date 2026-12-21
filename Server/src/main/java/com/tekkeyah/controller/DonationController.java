@@ -1,13 +1,17 @@
 package com.tekkeyah.controller;
 
+import com.tekkeyah.model.DTO.DonationRequest;
 import com.tekkeyah.model.DTO.DonationResponse;
-import com.tekkeyah.model.DTO.InKindDonationRequest;
-import com.tekkeyah.model.DTO.MealDonationRequest;
-import com.tekkeyah.model.DTO.MonetaryDonationRequest;
+import com.tekkeyah.model.DTO.TaxDocumentRequest;
+import com.tekkeyah.model.DTO.TaxDocumentResponse;
+import com.tekkeyah.model.enums.DonationType;
+import com.tekkeyah.exception.ResourceNotFoundException;
+import com.tekkeyah.repository.DonationRepository;
 import com.tekkeyah.service.AuthService;
-import com.tekkeyah.service.DonationService;
-import com.tekkeyah.service.UserService;
+import com.tekkeyah.service.DonationServiceFacade;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,66 +25,102 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * ENDPOINTS (each POST goes through the FACTORY METHOD creator for its type)
- *   POST /api/donations/monetary       money via card / cash / check (STRATEGY)
- *   POST /api/donations/meal           meal donation
- *   POST /api/donations/in-kind        goods / supplies
- *   GET  /api/donations?userId={id}    one user's donations + receipts, newest first
- *   GET  /api/donations/{id}           one donation + its receipt
- * Login check (401 / 403) comes from the Users area: UserServiceProxy.
+ * ============================================================================
+ * PATTERN : FACADE client (the diagram's <<controller>> DonationController)
+ * ----------------------------------------------------------------------------
+ * Talks only to DonationServiceFacade; never to creators, payments or
+ * documents directly.
+ *
+ *   POST /api/donations/monetary             make a monetary donation (pays)
+ *   POST /api/donations/meal                 make a meal donation
+ *   POST /api/donations/in-kind              make an in-kind donation
+ *   GET  /api/donations/history?donorId=     donor's donations, newest first
+ *   GET  /api/donations/{id}/receipt         rendered receipt, as a download
+ *   POST /api/donations/tax-documents        issue the yearly tax document
+ *
+ * The three POST paths are the ones Client/src/services/donationService.js
+ * already calls. The diagram's donatePage(form) / taxDocumentPage(year)
+ * return Views; this project's controllers are REST, so they return JSON.
+ *
+ * Login check: every endpoint asks the Users area's UserServiceProxy for the
+ * donor first, so no login gives 401 and another user's donations give 403.
+ * ============================================================================
  */
 @RestController
 @RequestMapping("/api/donations")
 public class DonationController {
 
-    private final DonationService donationService;
+    private final DonationServiceFacade facade;
     private final AuthService authService;
+    private final DonationRepository donations;
 
-    public DonationController(DonationService donationService, AuthService authService) {
-        this.donationService = donationService;
+    public DonationController(DonationServiceFacade facade, AuthService authService,
+                              DonationRepository donations) {
+        this.facade = facade;
         this.authService = authService;
+        this.donations = donations;
     }
 
     @PostMapping("/monetary")
     public ResponseEntity<DonationResponse> monetary(@RequestHeader(value = "Authorization", required = false) String token,
-            @RequestBody MonetaryDonationRequest req) {
-        requireOwner(token, req.userId());
-        return ResponseEntity.status(HttpStatus.CREATED).body(donationService.donateMoney(req));
+            @RequestBody DonationRequest req) {
+        requireOwner(token, req == null ? null : req.donorId());
+        return created(facade.donate(DonationType.MONETARY, req));
     }
 
     @PostMapping("/meal")
     public ResponseEntity<DonationResponse> meal(@RequestHeader(value = "Authorization", required = false) String token,
-            @RequestBody MealDonationRequest req) {
-        requireOwner(token, req.userId());
-        return ResponseEntity.status(HttpStatus.CREATED).body(donationService.donateMeal(req));
+            @RequestBody DonationRequest req) {
+        requireOwner(token, req == null ? null : req.donorId());
+        return created(facade.donate(DonationType.MEAL, req));
     }
 
     @PostMapping("/in-kind")
     public ResponseEntity<DonationResponse> inKind(@RequestHeader(value = "Authorization", required = false) String token,
-            @RequestBody InKindDonationRequest req) {
-        requireOwner(token, req.userId());
-        return ResponseEntity.status(HttpStatus.CREATED).body(donationService.donateInKind(req));
+            @RequestBody DonationRequest req) {
+        requireOwner(token, req == null ? null : req.donorId());
+        return created(facade.donate(DonationType.IN_KIND, req));
     }
 
-    @GetMapping
+    @GetMapping("/history")
     public List<DonationResponse> history(@RequestHeader(value = "Authorization", required = false) String token,
-            @RequestParam int userId) {
-        requireOwner(token, userId);
-        return donationService.historyFor(userId);
+            @RequestParam int donorId) {
+        requireOwner(token, donorId);
+        return facade.getHistory(donorId);
     }
 
-    @GetMapping("/{id}")
-    public DonationResponse one(@RequestHeader(value = "Authorization", required = false) String token,
-            @PathVariable int id) {
-        DonationResponse donation = donationService.getDonation(id);
-        requireOwner(token, donation.userId());
-        return donation;
+    @GetMapping(value = "/{donationId}/receipt", produces = MediaType.TEXT_PLAIN_VALUE)
+    public ResponseEntity<String> receipt(@RequestHeader(value = "Authorization", required = false) String token,
+            @PathVariable int donationId) {
+        int ownerId = donations.findById(donationId)
+                .map(d -> d.getDonor().getUser().getUserID())
+                .orElseThrow(() -> new ResourceNotFoundException("donation " + donationId + " not found"));
+        requireOwner(token, ownerId);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"receipt-" + donationId + ".txt\"")
+                .body(facade.getReceiptDocument(donationId));
     }
 
-    private void requireOwner(String token, Integer userId) {
-        UserService users = authService.userServiceFor(token); // 401 when not logged in
-        if (userId != null) { // a missing userId is reported by DonationService (400)
-            users.findUser(userId); // 403 for another user
+    @PostMapping("/tax-documents")
+    public ResponseEntity<TaxDocumentResponse> taxDocument(@RequestHeader(value = "Authorization", required = false) String token,
+            @RequestBody TaxDocumentRequest req) {
+        requireOwner(token, req == null ? null : req.donorId());
+        if (req == null || req.donorId() == null || req.year() == null) {
+            throw new IllegalArgumentException("donorId and year are required");
         }
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(facade.generateTaxDocument(req.donorId(), req.year()));
+    }
+
+    /** 401 when not logged in, 403 for someone else's donorId (missing ids are left to the facade: 400). */
+    private void requireOwner(String token, Integer donorId) {
+        var users = authService.userServiceFor(token);
+        if (donorId != null) {
+            users.findUser(donorId);
+        }
+    }
+
+    private static ResponseEntity<DonationResponse> created(DonationResponse body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
     }
 }

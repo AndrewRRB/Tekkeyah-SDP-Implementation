@@ -89,7 +89,7 @@ public class RealUserService implements UserService {
         return UserResponse.from(repository.save(newUser(name, emailAddress, countryCode, phone, channel)));
     }
 
-    // ------------------- used by AuthService / DonationService -------------
+    // ------------------- used by AuthService / DonationServiceFacade -------
 
     /**
      * Sign-up: same rules as createUser, plus the password hash and the role
