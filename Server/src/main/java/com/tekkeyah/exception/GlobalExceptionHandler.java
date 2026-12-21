@@ -61,6 +61,9 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, String>> constraint(DataIntegrityViolationException e) {
         return body(HttpStatus.CONFLICT, "the change conflicts with existing data");
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<Map<String, String>> illegalState(IllegalStateException e){
+        return body(HttpStatus.CONFLICT, e.getMessage());
     }
 
     private ResponseEntity<Map<String, String>> body(HttpStatus status, String message) {

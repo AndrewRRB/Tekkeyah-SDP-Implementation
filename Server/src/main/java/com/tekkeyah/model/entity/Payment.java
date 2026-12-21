@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.Observable;
 import java.util.Observer;
+import com.tekkeyah.model.enums.PaymentMethod;
 
 @Entity
 @Table(name = "payments")
@@ -28,6 +29,14 @@ public abstract class Payment extends Observable {
 
     @Transient
     protected PaymentStrategy method;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_method")
+    protected PaymentMethod paymentMethod;
+
+    public PaymentMethod getPaymentMethod() { return paymentMethod; }
+    public void setPaymentMethod(PaymentMethod m) { this.paymentMethod = m; }
+
 
     public Payment() {
         this.timestamp = LocalDateTime.now();
