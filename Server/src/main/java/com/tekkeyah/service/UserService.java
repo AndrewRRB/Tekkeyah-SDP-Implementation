@@ -168,6 +168,17 @@ public class UserService {
         return UserResponse.from(repository.save(user));
     }
 
+    // ------------------- entity lookup for other services ------------------
+
+    /**
+     * The diagram's UserService.findUser(id): the User entity with its live
+     * NotificationStrategy restored, so another service (DonationServiceFacade)
+     * can attach it as an Observer and the message actually goes out.
+     */
+    public User findUser(int id) {
+        return find(id);
+    }
+
     // ------------------------------ helpers --------------------------------
 
     private User find(int id) {
