@@ -198,6 +198,28 @@ Tekkeyah-SDP-Implementation/
 
 ---
 
+### Running without SQL Server (in-memory H2)
+
+No SQL Server? Skip steps 1 and 2 and use H2 instead. It is already a test dependency, so there is nothing to install and no config file to change. All data is erased when the server stops.
+
+* **Windows (PowerShell)**, in the `Server` directory:
+  ```powershell
+  $env:SPRING_DATASOURCE_URL = "jdbc:h2:mem:tekkeyah"
+  $env:SPRING_DATASOURCE_DRIVER_CLASS_NAME = "org.h2.Driver"
+  $env:SPRING_JPA_HIBERNATE_DDL_AUTO = "create-drop"
+  .\mvnw.cmd spring-boot:run "-Dspring-boot.run.useTestClasspath=true"
+  ```
+* **macOS / Linux**, in the `Server` directory:
+  ```bash
+  SPRING_DATASOURCE_URL=jdbc:h2:mem:tekkeyah SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.h2.Driver SPRING_JPA_HIBERNATE_DDL_AUTO=create-drop ./mvnw spring-boot:run -Dspring-boot.run.useTestClasspath=true
+  ```
+
+Wait for `Started TekkeyahApplication`, then start the client as in step 3. It must run on `http://localhost:5173`.
+
+If port 8080 is already taken, run `$env:SERVER_PORT = "8081"` before starting the server, and `$env:VITE_API_BASE_URL = "http://localhost:8081/api"` before `npm run dev`.
+
+---
+
 ## 🧪 Code Quality & Verification
 
 ```bash
