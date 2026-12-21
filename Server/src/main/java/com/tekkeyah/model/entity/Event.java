@@ -1,7 +1,7 @@
 package com.tekkeyah.model.entity;
 import com.tekkeyah.model.entity.EventStatus;
 
-import jakarta.persistence.*;
+import jakarta.persistence.*;import org.hibernate.engine.internal.Cascade;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +28,39 @@ public abstract class Event extends Observable {
     @Enumerated(EnumType.STRING)
     protected EventStatus status = EventStatus.SCHEDULED;
 
+    protected double ticketPrice;
+    @OneToMany(mappedBy = "event", cascade = CascadeType.ALL, orphanRemoval = true)
+    protected List<EventRegistration> registrations = new ArrayList<>();
+
     public Event(){}
+
+    public EventRegistration register(User u){
+        if (status != EventStatus.SCHEDULED){
+            throw new IllegalStateException("Registration is closed: event is " + status);
+        }
+
+        if(attendees.contains(u)){
+            throw new IllegalStateException("User is already registered");
+        }
+        if (getAvailableSeats() <= 0){
+            throw new IllegalStateException("Event is full");
+        }
+
+        EventRegistration registration = new EventRegistration(u, this);
+        registration.confirm();
+        registrations.add(registration);
+        attendees.add(u);
+        return registration;
+    }
+
+    public void sendReminders(){
+        notifyObservers(getReminderMessage());
+    }
+
+    public List<EventRegistration> getRegistrations() { return registrations; }
+    public double getTicketPrice() { return ticketPrice; }
+    public void setTicketPrice(double ticketPrice) { this.ticketPrice = ticketPrice; }
+
 
     // Methods
     public int getAvailableSeats(){
