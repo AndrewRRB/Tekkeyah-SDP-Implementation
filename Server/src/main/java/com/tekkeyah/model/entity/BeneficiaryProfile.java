@@ -5,6 +5,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
+import org.hibernate.annotations.ColumnDefault;
+
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -41,6 +43,9 @@ import jakarta.persistence.Table;
  * DONATIONS (wired on the donation-implementation branch)
  *   received: the donations directed to this beneficiary (0..*).
  *   receive(d) links both sides; the Donation owns the foreign key.
+ *
+ * VERIFIED
+ *   Set by an admin through VerifyBeneficiaryCommand (COMMAND pattern).
  * ============================================================================
  */
 @Entity
@@ -64,6 +69,10 @@ public class BeneficiaryProfile {
 
     @OneToMany(mappedBy = "beneficiary")
     private List<Donation> received = new ArrayList<>();
+
+    @ColumnDefault("0") // lets the column be added to a table that already has rows
+    @Column(name = "verified", nullable = false)
+    private boolean verified;
 
     public BeneficiaryProfile() {}
 
@@ -95,4 +104,8 @@ public class BeneficiaryProfile {
     public int getBeneficiaryID() { return beneficiaryID; }
 
     public User getUser() { return user; }
+
+    public boolean isVerified() { return verified; }
+
+    public void setVerified(boolean verified) { this.verified = verified; }
 }
