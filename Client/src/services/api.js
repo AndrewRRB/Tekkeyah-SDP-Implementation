@@ -17,7 +17,8 @@ const signOutToLogin = () => {
   window.location.assign('/auth');
 };
 
-export async function apiClient(endpoint, { method = 'GET', body, headers = {} } = {}) {
+/** responseType: 'json' (default) or 'text' for plain-text downloads such as receipts. */
+export async function apiClient(endpoint, { method = 'GET', body, headers = {}, responseType = 'json' } = {}) {
   // Login / sign-up need no token, and their 401 means a wrong password, not an expired login
   const token = endpoint.startsWith('/auth/') ? null : tokenStore.get();
   const config = {
@@ -42,5 +43,5 @@ export async function apiClient(endpoint, { method = 'GET', body, headers = {} }
   if (res.status === 204) {
     return null;
   }
-  return await res.json();
+  return responseType === 'text' ? await res.text() : await res.json();
 }

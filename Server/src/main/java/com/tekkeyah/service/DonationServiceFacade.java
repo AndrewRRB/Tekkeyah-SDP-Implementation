@@ -2,9 +2,11 @@ package com.tekkeyah.service;
 
 import com.tekkeyah.exception.PaymentFailedException;
 import com.tekkeyah.exception.ResourceNotFoundException;
+import com.tekkeyah.model.DTO.BeneficiaryOption;
 import com.tekkeyah.model.DTO.DonationRequest;
 import com.tekkeyah.model.DTO.DonationResponse;
 import com.tekkeyah.model.DTO.TaxDocumentResponse;
+import com.tekkeyah.model.DTO.UserResponse;
 import com.tekkeyah.model.entity.BeneficiaryProfile;
 import com.tekkeyah.model.entity.Donation;
 import com.tekkeyah.model.entity.DonationPayment;
@@ -129,6 +131,15 @@ public class DonationServiceFacade {
             throw new ResourceNotFoundException("donation " + donationId + " has no receipt");
         }
         return r.generate();
+    }
+
+    /** Users a donation can be directed to (their id is DonationRequest.beneficiaryId). */
+    @Transactional(readOnly = true)
+    public List<BeneficiaryOption> getBeneficiaries() {
+        return users.getAllUsers().stream()
+                .filter(UserResponse::beneficiary)
+                .map(u -> new BeneficiaryOption(u.id(), u.name()))
+                .toList();
     }
 
     // ---------------------------- tax document -----------------------------
