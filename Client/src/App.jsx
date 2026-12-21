@@ -3,6 +3,9 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
 import GivingHubPage from './pages/GivingHubPage';
+import VolunteerHubPage from './pages/VolunteerHubPage';
+import TaskBoardPage from './pages/TaskBoardPage';
+import ProgramsPage from './pages/ProgramsPage';
 import NotFoundPage from './pages/NotFoundPage';
 import { authService } from './services/authService';
 
@@ -33,6 +36,9 @@ export default function App() {
         <Route path="/" element={<LandingPage user={user} />} />
         <Route path="/auth" element={<AuthPage onAuthSuccess={handleAuthSuccess} />} />
         <Route path="/giving-hub" element={<GivingHubPage user={user} />} />
+        <Route path="/volunteer-hub" element={<VolunteerHubPage user={user} />} />
+        <Route path="/volunteer-hub/tasks" element={<TaskBoardPage user={user} />} />
+        <Route path="/volunteer-hub/programs" element={<ProgramsPage user={user} />} />
         <Route path="/login" element={<Navigate to="/auth" replace />} />
         <Route path="/signup" element={<Navigate to="/auth" replace />} />
         <Route path="*" element={<NotFoundPage />} />

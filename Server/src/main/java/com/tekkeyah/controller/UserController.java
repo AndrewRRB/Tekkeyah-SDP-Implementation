@@ -32,7 +32,7 @@ import java.util.List;
  *   POST   /api/users/{id}/volunteer       add volunteer role  (COMPOSITION)
  *   POST   /api/users/{id}/donor           add donor role      (COMPOSITION)
  *   POST   /api/users/{id}/beneficiary     add beneficiary role(COMPOSITION)
- *   PUT    /api/users/{id}/volunteer/skills   set skills       (-> DECORATOR later)
+ *   PUT    /api/users/{id}/volunteer/skills   set skills       (rebuilds the DECORATOR role; see also /api/volunteers)
  *   POST   /api/users/{id}/beneficiary/needs  add a need
  *
  * HOW IT CONNECTS

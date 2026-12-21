@@ -176,8 +176,8 @@ public class UserService {
         return hydrate(user);
     }
 
-    /** Restores the live strategy object from the stored channel name. */
-    private User hydrate(User user) {
+    /** Restores the live strategy object from the stored channel name (also used by TaskService before notifying volunteers). */
+    public User hydrate(User user) {
         NotificationChannel channel = user.getNotificationChannel();
         user.setStrategy(strategyFor(channel != null ? channel : NotificationChannel.EMAIL));
         return user;

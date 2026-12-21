@@ -19,7 +19,7 @@ export async function apiClient(endpoint, { method = 'GET', body, headers = {} }
   const res = await fetch(`${BASE_URL}${endpoint}`, config);
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.message || `Request failed with status ${res.status}`);
+    throw new Error(errorData.message || errorData.error || `Request failed with status ${res.status}`);
   }
   return await res.json();
 }

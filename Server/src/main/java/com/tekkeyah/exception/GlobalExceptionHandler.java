@@ -21,6 +21,8 @@ import java.util.Map;
  *   - DuplicateResourceException     -> 409
  *   - IllegalArgumentException       -> 400 (bad input; thrown by UserService
  *                                      and by the model, e.g. Admin.grantPermission)
+ *   - IllegalStateException          -> 409 (valid input, wrong moment: e.g.
+ *                                      signing up for a full or completed task)
  *   - Applies to every controller automatically (UserController and the
  *     controllers other branches add later).
  * ============================================================================
@@ -41,6 +43,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> badRequest(IllegalArgumentException e) {
         return body(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<Map<String, String>> wrongState(IllegalStateException e) {
+        return body(HttpStatus.CONFLICT, e.getMessage());
     }
 
     private ResponseEntity<Map<String, String>> body(HttpStatus status, String message) {
