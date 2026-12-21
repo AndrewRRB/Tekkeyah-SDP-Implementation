@@ -8,7 +8,7 @@ import { eventService } from '../services/eventService';
 import './EventsPage.css';
 import './MyEventsPage.css';
 
-const isActive = ({ event }) => event.status === 'SCHEDULED' || event.status === 'ON_GOING';
+const isActive = ({ event }) => event.status === 'SCHEDULED' || event.status === 'ONGOING';
 
 /** Events the signed-in user is registered for. Cancelling is done on the event page. */
 export default function MyEventsPage({ user }) {

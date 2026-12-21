@@ -21,7 +21,7 @@ export default function EventsPage({ user }) {
 
   useEffect(() => {
     eventService
-      .getEvents()
+      .getUpcomingEvents()
       .then(setEvents)
       .catch((err) => setError(err.message));
   }, []);

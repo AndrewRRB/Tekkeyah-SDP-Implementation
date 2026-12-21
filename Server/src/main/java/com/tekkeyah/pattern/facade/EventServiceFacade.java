@@ -16,6 +16,7 @@ import com.tekkeyah.service.UserService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -48,7 +49,7 @@ public class EventServiceFacade {
     }
 
     /** Factory Method: pick the creator, run its template, fill in the details. */
-    public EventResponse scheduleEvent(CreateEventRequest req) {
+    public EventResponse createEvent(CreateEventRequest req) {
         if (req.title() == null || req.title().isBlank()) {
             throw new IllegalArgumentException("title must not be blank");
         }
@@ -82,33 +83,44 @@ public class EventServiceFacade {
         if (event.getTicketPrice() > 0) {
             payForTicket(registration, method);
         }
+        user.notify("Registered for " + event.getTitle());
         eventRepository.flush(); // so the new registration id is available
         return RegistrationResponse.from(registration);
     }
 
     public void cancelRegistration(int eventId, int userId) {
-        EventRegistration registration = findRegistration(findEvent(eventId), userId);
+        Event event = findEvent(eventId);
+        EventRegistration registration = findRegistration(event, userId);
+        registration.cancel(); // refused once the event starts, so no refund either
         if (registration.getTicket() != null) {
             ticketPaymentRepository
                     .findByTicketAndStatus(registration.getTicket(), PaymentStatus.COMPLETED)
                     .ifPresent(p -> restore(p).refund());
         }
-        registration.cancel();
     }
 
-    /** Observer: attendees are notified; on CANCELLED each TicketPayment refunds itself. */
-    public EventResponse changeStatus(int eventId, EventStatus newStatus) {
-        if (newStatus == null) {
-            throw new IllegalArgumentException("status is required");
-        }
+    /** State decides if this is allowed; Observer tells the attendees. */
+    public EventResponse startEvent(int eventId) {
         Event event = findEvent(eventId);
-        if (event.getStatus() == EventStatus.CANCELLED || event.getStatus() == EventStatus.COMPLETED) {
-            throw new IllegalStateException("event is already " + event.getStatus());
-        }
+        attachAttendees(event);
+        event.start();
+        return EventResponse.from(event);
+    }
+
+    public EventResponse completeEvent(int eventId) {
+        Event event = findEvent(eventId);
+        attachAttendees(event);
+        event.complete();
+        return EventResponse.from(event);
+    }
+
+    /** Paid tickets are observers too: each TicketPayment refunds itself. */
+    public EventResponse cancelEvent(int eventId, String reason) {
+        Event event = findEvent(eventId);
         attachAttendees(event);
         ticketPaymentRepository.findByParticularEventAndStatus(event, PaymentStatus.COMPLETED)
                 .forEach(p -> event.attach(restore(p)));
-        event.changeStatus(newStatus);
+        event.cancel(reason);
         return EventResponse.from(event);
     }
 
@@ -119,14 +131,21 @@ public class EventServiceFacade {
     }
 
     public RegistrationResponse recordAttendance(int eventId, int userId) {
-        EventRegistration registration = findRegistration(findEvent(eventId), userId);
-        registration.markAttended();
+        Event event = findEvent(eventId);
+        EventRegistration registration = findRegistration(event, userId);
+        event.recordAttendance(registration.getAttendee());
         return RegistrationResponse.from(registration);
     }
 
     @Transactional(readOnly = true)
     public EventResponse getEvent(int eventId) {
         return EventResponse.from(findEvent(eventId));
+    }
+
+    /** Events happening now or still to come, earliest first. */
+    @Transactional(readOnly = true)
+    public List<EventResponse> getUpcomingEvents() {
+        return eventRepository.findUpcoming(LocalDateTime.now()).stream().map(EventResponse::from).toList();
     }
 
     @Transactional(readOnly = true)

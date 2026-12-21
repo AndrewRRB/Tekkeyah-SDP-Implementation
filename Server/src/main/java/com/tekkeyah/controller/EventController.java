@@ -1,8 +1,8 @@
 package com.tekkeyah.controller;
 
+import com.tekkeyah.model.DTO.CancelEventRequest;
 import com.tekkeyah.model.DTO.CreateEventRequest;
 import com.tekkeyah.model.DTO.EventResponse;
-import com.tekkeyah.model.DTO.EventStatusRequest;
 import com.tekkeyah.model.DTO.MyEventResponse;
 import com.tekkeyah.model.DTO.RegisterRequest;
 import com.tekkeyah.model.DTO.RegistrationResponse;
@@ -33,12 +33,17 @@ public class EventController {
     public ResponseEntity<EventResponse> schedule(@RequestBody CreateEventRequest req,
                                                   @RequestHeader(value = USER_ID, required = false) Integer callerId) {
         users.requireAdmin(callerId);
-        return ResponseEntity.status(HttpStatus.CREATED).body(events.scheduleEvent(req));
+        return ResponseEntity.status(HttpStatus.CREATED).body(events.createEvent(req));
     }
 
     @GetMapping
     public List<EventResponse> all() {
         return events.getAllEvents();
+    }
+
+    @GetMapping("/upcoming")
+    public List<EventResponse> upcoming() {
+        return events.getUpcomingEvents();
     }
 
     @GetMapping("/registered/{userId}")
@@ -51,11 +56,25 @@ public class EventController {
         return events.getEvent(id);
     }
 
-    @PutMapping("/{id}/status")
-    public EventResponse changeStatus(@PathVariable int id, @RequestBody EventStatusRequest req,
-                                      @RequestHeader(value = USER_ID, required = false) Integer callerId) {
+    @PutMapping("/{id}/start")
+    public EventResponse start(@PathVariable int id,
+                               @RequestHeader(value = USER_ID, required = false) Integer callerId) {
         users.requireAdmin(callerId);
-        return events.changeStatus(id, req.status());
+        return events.startEvent(id);
+    }
+
+    @PutMapping("/{id}/complete")
+    public EventResponse complete(@PathVariable int id,
+                                  @RequestHeader(value = USER_ID, required = false) Integer callerId) {
+        users.requireAdmin(callerId);
+        return events.completeEvent(id);
+    }
+
+    @PutMapping("/{id}/cancel")
+    public EventResponse cancel(@PathVariable int id, @RequestBody CancelEventRequest req,
+                                @RequestHeader(value = USER_ID, required = false) Integer callerId) {
+        users.requireAdmin(callerId);
+        return events.cancelEvent(id, req.reason());
     }
 
     @PostMapping("/{id}/registrations")

@@ -13,6 +13,7 @@ export default function ManageEventPanel({ event, onEventChanged }) {
   const [message, setMessage] = useState(null); // { type: 'success' | 'error', text }
   const [isBusy, setIsBusy] = useState(false);
   const [isConfirmingCancel, setIsConfirmingCancel] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
   const closeConfirm = useCallback(() => setIsConfirmingCancel(false), []);
 
   useEffect(() => {
@@ -35,8 +36,7 @@ export default function ManageEventPanel({ event, onEventChanged }) {
     }
   };
 
-  const changeStatus = (status, successText) =>
-    run(async () => onEventChanged(await eventService.changeStatus(event.id, status)), successText);
+  const changeEvent = (action, successText) => run(async () => onEventChanged(await action()), successText);
 
   const markAttended = (registration) =>
     run(async () => {
@@ -45,7 +45,9 @@ export default function ManageEventPanel({ event, onEventChanged }) {
     }, `${registration.userName} marked as attended.`);
 
   const status = EVENT_STATUS[event.status];
-  const isActive = event.status === 'SCHEDULED' || event.status === 'ON_GOING';
+  // Same rules as the EventState classes on the server
+  const isActive = event.status === 'SCHEDULED' || event.status === 'ONGOING';
+  const canRecordAttendance = event.status === 'ONGOING';
 
   return (
     <div>
@@ -64,7 +66,7 @@ export default function ManageEventPanel({ event, onEventChanged }) {
         <div className="tk-manage-event__actions">
           {event.status === 'SCHEDULED' && (
             <>
-              <Button size="sm" disabled={isBusy} onClick={() => changeStatus('ON_GOING', 'Event started.')}>
+              <Button size="sm" disabled={isBusy} onClick={() => changeEvent(() => eventService.startEvent(event.id), 'Event started.')}>
                 Start event
               </Button>
               <Button
@@ -77,8 +79,8 @@ export default function ManageEventPanel({ event, onEventChanged }) {
               </Button>
             </>
           )}
-          {event.status === 'ON_GOING' && (
-            <Button size="sm" disabled={isBusy} onClick={() => changeStatus('COMPLETED', 'Event completed.')}>
+          {event.status === 'ONGOING' && (
+            <Button size="sm" disabled={isBusy} onClick={() => changeEvent(() => eventService.completeEvent(event.id), 'Event completed.')}>
               Complete event
             </Button>
           )}
@@ -94,6 +96,9 @@ export default function ManageEventPanel({ event, onEventChanged }) {
 
       <h3 className="tk-manage-event__subtitle">Attendees</h3>
       {registrations?.length === 0 && <p className="tk-manage-event__meta">Nobody has registered yet.</p>}
+      {event.status === 'SCHEDULED' && registrations?.length > 0 && (
+        <p className="tk-manage-event__meta">You can mark attendance once the event starts.</p>
+      )}
       <ul className="tk-manage-event__attendees">
         {(registrations || []).map((r) => (
           <li key={r.registrationId}>
@@ -106,7 +111,7 @@ export default function ManageEventPanel({ event, onEventChanged }) {
                 Attended
               </Badge>
             ) : (
-              event.status !== 'CANCELLED' && (
+              canRecordAttendance && (
                 <Button
                   size="sm"
                   variant="outline"
@@ -128,6 +133,16 @@ export default function ManageEventPanel({ event, onEventChanged }) {
         title="Cancel this event?"
         subtitle="Everyone registered is notified and paid tickets are refunded. This can't be undone."
       >
+        <label className="tk-manage-event__reason" htmlFor="cancel-reason">
+          Reason (optional, sent to attendees)
+          <textarea
+            id="cancel-reason"
+            rows={2}
+            maxLength={200}
+            value={cancelReason}
+            onChange={(e) => setCancelReason(e.target.value)}
+          />
+        </label>
         <div className="tk-manage-event__confirm">
           <Button variant="outline" onClick={closeConfirm}>
             Keep event
@@ -135,7 +150,10 @@ export default function ManageEventPanel({ event, onEventChanged }) {
           <Button
             onClick={() => {
               closeConfirm();
-              changeStatus('CANCELLED', 'Event cancelled. Attendees were notified and paid tickets refunded.');
+              changeEvent(
+                () => eventService.cancelEvent(event.id, cancelReason),
+                'Event cancelled. Attendees were notified and paid tickets refunded.',
+              );
             }}
           >
             Yes, cancel event

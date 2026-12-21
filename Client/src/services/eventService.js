@@ -7,13 +7,15 @@ const asCurrentUser = () => ({ 'X-User-Id': String(authService.getCurrentUser()?
 /** Every call maps to one EventServiceFacade method on the server. */
 export const eventService = {
   getEvents: () => apiClient('/events'),
+  getUpcomingEvents: () => apiClient('/events/upcoming'),
   // [{ event, registration }], earliest first
   getMyEvents: (userId) => apiClient(`/events/registered/${userId}`),
   getEvent: (id) => apiClient(`/events/${id}`),
   createEvent: (event) => apiClient('/events', { method: 'POST', body: event, headers: asCurrentUser() }),
-  // status: 'SCHEDULED' | 'ON_GOING' | 'COMPLETED' | 'CANCELLED'
-  changeStatus: (id, status) =>
-    apiClient(`/events/${id}/status`, { method: 'PUT', body: { status }, headers: asCurrentUser() }),
+  startEvent: (id) => apiClient(`/events/${id}/start`, { method: 'PUT', headers: asCurrentUser() }),
+  completeEvent: (id) => apiClient(`/events/${id}/complete`, { method: 'PUT', headers: asCurrentUser() }),
+  cancelEvent: (id, reason) =>
+    apiClient(`/events/${id}/cancel`, { method: 'PUT', body: { reason }, headers: asCurrentUser() }),
   sendReminders: (id) => apiClient(`/events/${id}/reminders`, { method: 'POST', headers: asCurrentUser() }),
 
   getRegistrations: (id) => apiClient(`/events/${id}/registrations`),

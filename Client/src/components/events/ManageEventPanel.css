@@ -63,6 +63,21 @@
   color: var(--tk-text-muted);
 }
 
+.tk-manage-event__reason {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.tk-manage-event__reason textarea {
+  padding: 0.65rem 0.8rem;
+  border: 1.5px solid var(--tk-border-light);
+  border-radius: var(--tk-radius-md);
+  resize: vertical;
+}
+
 .tk-manage-event__confirm {
   display: flex;
   flex-wrap: wrap;

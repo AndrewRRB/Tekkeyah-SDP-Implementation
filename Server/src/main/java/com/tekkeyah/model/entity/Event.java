@@ -1,7 +1,11 @@
 package com.tekkeyah.model.entity;
-import com.tekkeyah.model.entity.EventStatus;
+import com.tekkeyah.pattern.state.CancelledEventState;
+import com.tekkeyah.pattern.state.CompletedEventState;
+import com.tekkeyah.pattern.state.EventState;
+import com.tekkeyah.pattern.state.OngoingEventState;
+import com.tekkeyah.pattern.state.ScheduledEventState;
 
-import jakarta.persistence.*;import org.hibernate.engine.internal.Cascade;
+import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,28 +40,55 @@ public abstract class Event extends Observable {
 
     public Event(){}
 
-    public EventRegistration register(User u){
-        if (status != EventStatus.SCHEDULED){
-            throw new IllegalStateException("Registration is closed: event is " + status);
-        }
+    // ---- STATE: Event is the Context and only delegates to its current state ----
 
-        if(attendees.contains(u)){
-            throw new IllegalStateException("User is already registered");
-        }
-        if (getAvailableSeats() <= 0){
-            throw new IllegalStateException("Event is full");
-        }
+    @Transient
+    private final EventState scheduled = new ScheduledEventState(this);
+    @Transient
+    private final EventState ongoing = new OngoingEventState(this);
+    @Transient
+    private final EventState completed = new CompletedEventState(this);
+    @Transient
+    private final EventState cancelled = new CancelledEventState(this);
+    @Transient
+    private EventState state = scheduled;
 
-        EventRegistration registration = new EventRegistration(u, this);
-        registration.confirm();
-        registrations.add(registration);
-        attendees.add(u);
-        return registration;
+    /** Only the status is saved, so pick the matching state after loading. */
+    @PostLoad
+    private void restoreState() {
+        state = switch (status) {
+            case SCHEDULED -> scheduled;
+            case ONGOING -> ongoing;
+            case COMPLETED -> completed;
+            case CANCELLED -> cancelled;
+        };
     }
 
-    public void sendReminders(){
-        notifyObservers(getReminderMessage());
+    public EventRegistration register(User u) { return state.register(u); }
+
+    public void recordAttendance(User attendee) { state.recordAttendance(attendee); }
+
+    public void start() { state.start(); }
+
+    public void complete() { state.complete(); }
+
+    public void cancel(String reason) { state.cancel(reason); }
+
+    public void sendReminders() { state.sendReminders(); }
+
+    /** Called by the state classes. Keeps the saved status in step with the state. */
+    public void setState(EventState s) {
+        this.state = s;
+        this.status = s.getStatus();
     }
+
+    public EventState getScheduledState() { return scheduled; }
+
+    public EventState getOngoingState() { return ongoing; }
+
+    public EventState getCompletedState() { return completed; }
+
+    public EventState getCancelledState() { return cancelled; }
 
     public List<EventRegistration> getRegistrations() { return registrations; }
     public double getTicketPrice() { return ticketPrice; }
@@ -67,20 +98,6 @@ public abstract class Event extends Observable {
     // Methods
     public int getAvailableSeats(){
         return capacity - attendees.size();
-    }
-
-    public void changeStatus(EventStatus newStatus){
-        this.status = newStatus;
-        notifyObservers("Event " + title + " is now " + newStatus);
-    }
-
-    public void recordAttendance(User attendee) {
-        if (getAvailableSeats() <= 0) {
-            throw new IllegalStateException("Event is full");
-        }
-        if (!attendees.contains(attendee)) {
-            attendees.add(attendee);
-        }
     }
 
     public abstract String getEventType();
@@ -102,8 +119,7 @@ public abstract class Event extends Observable {
         this.deleteObserver(o);
     }
 
-    @Override
-    public void notifyObservers(Object msg) {
+    public void notifyObservers(String msg) {
         setChanged();
         super.notifyObservers(msg);
     }
@@ -155,10 +171,6 @@ public abstract class Event extends Observable {
 
     public EventStatus getStatus(){
         return status;
-    }
-
-    public void setStatus(EventStatus status){
-        this.status = status;
     }
 
     public List<User> getAttendees() {

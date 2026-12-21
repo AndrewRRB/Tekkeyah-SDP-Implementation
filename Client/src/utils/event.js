@@ -1,7 +1,7 @@
 /** Display helpers for EventResponse objects. */
 export const EVENT_STATUS = {
   SCHEDULED: { label: 'Scheduled', variant: 'success' },
-  ON_GOING: { label: 'Happening now', variant: 'info' },
+  ONGOING: { label: 'Happening now', variant: 'info' },
   COMPLETED: { label: 'Completed', variant: 'default' },
   CANCELLED: { label: 'Cancelled', variant: 'critical' },
 };
