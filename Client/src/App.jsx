@@ -5,6 +5,10 @@ import AuthPage from './pages/AuthPage';
 import GivingHubPage from './pages/GivingHubPage';
 import NotFoundPage from './pages/NotFoundPage';
 import AccountSettingsPage from './pages/AccountSettingsPage';
+import EventsPage from './pages/EventsPage';
+import MyEventsPage from './pages/MyEventsPage';
+import EventDetailsPage from './pages/EventDetailsPage';
+import AdminEventsPage from './pages/AdminEventsPage';
 import { authService } from './services/authService';
 
 // Only sessions returned by the backend (numeric user id) are valid.
@@ -51,6 +55,16 @@ export default function App() {
               <Navigate to="/auth" replace />
             )
           }
+        />
+        <Route path="/events" element={<EventsPage user={user} />} />
+        <Route
+          path="/my-events"
+          element={user ? <MyEventsPage user={user} /> : <Navigate to="/auth" replace />}
+        />
+        <Route path="/events/:id" element={<EventDetailsPage user={user} />} />
+        <Route
+          path="/admin/events"
+          element={user?.admin ? <AdminEventsPage user={user} /> : <Navigate to={user ? '/events' : '/auth'} replace />}
         />
         <Route path="/login" element={<Navigate to="/auth" replace />} />
         <Route path="/signup" element={<Navigate to="/auth" replace />} />

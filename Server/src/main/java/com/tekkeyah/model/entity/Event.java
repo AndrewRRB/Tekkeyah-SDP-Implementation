@@ -28,7 +28,9 @@ public abstract class Event extends Observable {
     @Enumerated(EnumType.STRING)
     protected EventStatus status = EventStatus.SCHEDULED;
 
+    @org.hibernate.annotations.ColumnDefault("0")
     protected double ticketPrice;
+
     @OneToMany(mappedBy = "event", cascade = CascadeType.ALL, orphanRemoval = true)
     protected List<EventRegistration> registrations = new ArrayList<>();
 

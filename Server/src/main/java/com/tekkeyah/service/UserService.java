@@ -1,8 +1,10 @@
 package com.tekkeyah.service;
 
 import com.tekkeyah.exception.DuplicateResourceException;
+import com.tekkeyah.exception.ForbiddenException;
 import com.tekkeyah.exception.ResourceNotFoundException;
 import com.tekkeyah.model.DTO.UserResponse;
+import com.tekkeyah.model.entity.Admin;
 import com.tekkeyah.model.entity.User;
 import com.tekkeyah.model.enums.AccountRole;
 import com.tekkeyah.model.enums.NotificationChannel;
@@ -108,8 +110,16 @@ public class UserService {
     }
 
     /** Managed, hydrated entity for other services (e.g. to attach as an Observer). */
-    User loadUser(int id) {
+    public User loadUser(int id) {
         return find(id);
+    }
+
+    /** Stops the request with a 403 unless this account is an Admin. */
+    @Transactional(readOnly = true)
+    public void requireAdmin(Integer id) {
+        if (id == null || !(repository.findById(id).orElse(null) instanceof Admin)) {
+            throw new ForbiddenException("only admins can manage events");
+        }
     }
 
     @Transactional(readOnly = true)

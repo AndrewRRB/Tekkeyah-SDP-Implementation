@@ -3,6 +3,7 @@ package com.tekkeyah.pattern.facade;
 import com.tekkeyah.exception.ResourceNotFoundException;
 import com.tekkeyah.model.DTO.CreateEventRequest;
 import com.tekkeyah.model.DTO.EventResponse;
+import com.tekkeyah.model.DTO.MyEventResponse;
 import com.tekkeyah.model.DTO.RegistrationResponse;
 import com.tekkeyah.model.entity.*;
 import com.tekkeyah.model.enums.PaymentMethod;
@@ -131,6 +132,17 @@ public class EventServiceFacade {
     @Transactional(readOnly = true)
     public List<EventResponse> getAllEvents() {
         return eventRepository.findAll().stream().map(EventResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<RegistrationResponse> getRegistrations(int eventId) {
+        return findEvent(eventId).getRegistrations().stream().map(RegistrationResponse::from).toList();
+    }
+
+    /** Everything one user is registered for ("My events"). */
+    @Transactional(readOnly = true)
+    public List<MyEventResponse> getEventsOf(int userId) {
+        return eventRepository.findRegistrationsOf(userId).stream().map(MyEventResponse::from).toList();
     }
 
     // ---------------- helpers: the complexity the facade hides ----------------

@@ -22,8 +22,7 @@ export async function apiClient(endpoint, { method = 'GET', body, headers = {} }
     const errorData = await res.json().catch(() => ({}));
     throw new Error(errorData.error || errorData.message || `Request failed with status ${res.status}`);
   }
-  if (res.status === 204) {
-    return null;
-  }
-  return await res.json();
+  // 204, and 202 from "send reminders", have no body
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
 }

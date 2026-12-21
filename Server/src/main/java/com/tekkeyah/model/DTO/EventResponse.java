@@ -2,17 +2,31 @@ package com.tekkeyah.model.DTO;
 
 import com.tekkeyah.model.entity.Event;
 import com.tekkeyah.model.entity.EventStatus;
+import com.tekkeyah.model.entity.Fundraiser;
+import com.tekkeyah.model.entity.Outreach;
+import com.tekkeyah.model.entity.Workshop;
 
 import java.time.LocalDateTime;
 
+/** The last five fields are type-specific: null when they do not apply to this event. */
 public record EventResponse(int id, String type, String title, String description,
                             LocalDateTime startDateTime, LocalDateTime endDateTime,
                             int capacity, int availableSeats, double ticketPrice,
-                            EventStatus status, String summary) {
+                            EventStatus status, String summary,
+                            Double amountRaised, Double fundTarget,
+                            String targetCommunity, String topic, String instructor) {
 
     public static EventResponse from(Event e) {
+        Fundraiser f = (e instanceof Fundraiser x) ? x : null;
+        Outreach o = (e instanceof Outreach x) ? x : null;
+        Workshop w = (e instanceof Workshop x) ? x : null;
         return new EventResponse(e.getEventID(), e.getEventType(), e.getTitle(), e.getDescription(),
                 e.getStartDateTime(), e.getEndDateTime(), e.getCapacity(), e.getAvailableSeats(),
-                e.getTicketPrice(), e.getStatus(), e.getSummary());
+                e.getTicketPrice(), e.getStatus(), e.getSummary(),
+                f != null ? f.getAmountRaised() : null,
+                f != null ? f.getFundTarget() : null,
+                o != null ? o.getTargetCommunity() : null,
+                w != null ? w.getTopic() : null,
+                w != null ? w.getInstructor() : null);
     }
 }
