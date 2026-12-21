@@ -32,32 +32,34 @@ public record DonationResponse(int donationId,
                                int receiptId,
                                String receiptNumber,
                                LocalDateTime issuedAt,
-                               int userId) {
+                               int userId,
+                               String beneficiary) {
 
     public static DonationResponse from(Donation d, int userId, String paymentMethod) {
         Receipt r = d.getReceipt();
         int receiptId = (r != null) ? r.getReceiptID() : 0;
-        String receiptNumber = (r != null) ? String.format("TK-%06d", receiptId) : null;
+        String receiptNumber = (r != null) ? r.getReceiptNumber() : null;
+        String beneficiary = (d.getBeneficiary() != null) ? d.getBeneficiary().getUser().getName() : null;
         LocalDateTime issuedAt = (r != null) ? r.getIssuedAt() : null;
 
         if (d instanceof MonetaryDonation m) {
             return new DonationResponse(d.getDonationID(), "Monetary", d.getAmount(),
                     "Monetary gift", List.of(), null, m.getTransactionRefID(), paymentMethod,
-                    receiptId, receiptNumber, issuedAt, userId);
+                    receiptId, receiptNumber, issuedAt, userId, beneficiary);
         }
         if (d instanceof MealDonation meal) {
             return new DonationResponse(d.getDonationID(), "Meal", d.getAmount(),
                     meal.getName(), List.of(), meal.getMealWeight(), null, null,
-                    receiptId, receiptNumber, issuedAt, userId);
+                    receiptId, receiptNumber, issuedAt, userId, beneficiary);
         }
         if (d instanceof InKindDonation inKind) {
             List<String> items = (inKind.getItemsDonated() != null)
                     ? Arrays.asList(inKind.getItemsDonated()) : List.of();
             return new DonationResponse(d.getDonationID(), "In-Kind", d.getAmount(),
                     String.join(", ", items), items, null, null, null,
-                    receiptId, receiptNumber, issuedAt, userId);
+                    receiptId, receiptNumber, issuedAt, userId, beneficiary);
         }
         return new DonationResponse(d.getDonationID(), d.getClass().getSimpleName(), d.getAmount(),
-                null, List.of(), null, null, null, receiptId, receiptNumber, issuedAt, userId);
+                null, List.of(), null, null, null, receiptId, receiptNumber, issuedAt, userId, beneficiary);
     }
 }

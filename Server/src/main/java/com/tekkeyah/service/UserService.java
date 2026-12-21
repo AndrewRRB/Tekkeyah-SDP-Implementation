@@ -80,7 +80,7 @@ public class UserService {
         return UserResponse.from(repository.save(newUser(name, emailAddress, phone, channel)));
     }
 
-    // ------------------- used by AuthService / DonationService -------------
+    // ------------------- used by AuthService / DonationServiceFacade -------------
 
     /**
      * Sign-up: same rules as createUser, plus the password hash and the role

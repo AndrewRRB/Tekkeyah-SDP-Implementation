@@ -1,26 +1,42 @@
 package com.tekkeyah.model.entity;
 
-import jakarta.persistence.*;
+import com.tekkeyah.pattern.template.DocumentGenerator;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
-// Depends on Donor from outside the donation classes section (User hierarchy)
-// import com.tekkeyah.model.entity.Donor;
-
+/**
+ * PATTERN : TEMPLATE METHOD (ConcreteClass of DocumentGenerator).
+ * A donor's yearly summary of their receipts (1..*). Overrides renderHeader()
+ * (donor + tax year) and renderBody() (table of receipts).
+ * receipts is many-to-many so a second document for the same year can reuse them.
+ */
 @Entity
 @Table(name = "tax_documents")
-public class TaxDocument {
+public class TaxDocument extends DocumentGenerator {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int documentID;
 
-    // Depends on Donor from outside the donation classes section (User hierarchy)
-    // private Donor donor;
+    // UML: - donor: DonorProfile
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "donor_id", nullable = false)
+    private DonorProfile donor;
 
     private int taxYear;
 
-    @OneToMany
+    @ManyToMany
     @JoinTable(
         name = "tax_document_receipts",
         joinColumns = @JoinColumn(name = "document_id"),
@@ -30,66 +46,50 @@ public class TaxDocument {
 
     private double totalDeductible;
 
-    public TaxDocument() {}
-
-    public TaxDocument(int taxYear) {
-        this.taxYear = taxYear;
+    protected TaxDocument() {
+        super();
     }
 
-    public int getDocumentID() {
-        return documentID;
-    }
-
-    public void setDocumentID(int documentID) {
-        this.documentID = documentID;
-    }
-
-    // Depends on Donor from outside the donation classes section (User hierarchy)
-    // public Donor getDonor() {
-    //     return donor;
-    // }
-    // public void setDonor(Donor donor) {
-    //     this.donor = donor;
-    // }
-
-    public int getTaxYear() {
-        return taxYear;
-    }
-
-    public void setTaxYear(int taxYear) {
-        this.taxYear = taxYear;
-    }
-
-    public List<Receipt> getReceipts() {
-        return receipts;
-    }
-
-    public void setReceipts(List<Receipt> receipts) {
-        this.receipts = receipts;
-    }
-
-    public double getTotalDeductible() {
-        return totalDeductible;
-    }
-
-    public void setTotalDeductible(double totalDeductible) {
-        this.totalDeductible = totalDeductible;
-    }
-
-    public void generate() {
-        double sum = 0.0;
-        if (receipts != null) {
-            for (Receipt r : receipts) {
-                if (r.getDonation() != null) {
-                    sum += r.getDonation().getAmount();
-                }
-            }
+    public TaxDocument(DonorProfile donor, int taxYear, List<Receipt> receipts) {
+        super("Annual Tax Statement");
+        if (donor == null) {
+            throw new IllegalArgumentException("donor is required");
         }
-        this.totalDeductible = sum;
-        System.out.println("Generated TaxDocument #" + documentID + " for year " + taxYear + " with total deductible $" + totalDeductible);
+        if (receipts == null || receipts.isEmpty()) {
+            throw new IllegalArgumentException("no donations in " + taxYear);
+        }
+        this.donor = donor;
+        this.taxYear = taxYear;
+        this.receipts = new ArrayList<>(receipts);
+        this.totalDeductible = receipts.stream().mapToDouble(r -> r.getDonation().getAmount()).sum();
     }
 
-    public void download() {
-        System.out.println("Downloading TaxDocument #" + documentID + " [Year: " + taxYear + ", Total Deductible: $" + totalDeductible + "]");
+    @Override
+    protected void renderHeader(StringBuilder out) {
+        super.renderHeader(out);
+        out.append("Donor:    ").append(donor.getUser().getName()).append('\n')
+           .append("Tax year: ").append(taxYear).append('\n')
+           .append("----------------------------------------\n");
     }
+
+    @Override
+    protected void renderBody(StringBuilder out) {
+        out.append(String.format("%-12s %-10s %12s%n", "Receipt", "Type", "Value"));
+        for (Receipt r : receipts) {
+            Donation d = r.getDonation();
+            out.append(String.format("%-12s %-10s %12.2f%n",
+                    r.getReceiptNumber(), d.getClass().getSimpleName().replace("Donation", ""), d.getAmount()));
+        }
+        out.append(String.format("%-23s %12.2f%n", "Total deductible", totalDeductible));
+    }
+
+    public int getDocumentID() { return documentID; }
+
+    public DonorProfile getDonor() { return donor; }
+
+    public int getTaxYear() { return taxYear; }
+
+    public List<Receipt> getReceipts() { return Collections.unmodifiableList(receipts); }
+
+    public double getTotalDeductible() { return totalDeductible; }
 }

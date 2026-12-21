@@ -1,18 +1,20 @@
 package com.tekkeyah.model.entity;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import java.util.UUID;
-
-// Depends on DonationPayment from outside the donation classes section (Payment hierarchy)
-// import com.tekkeyah.model.entity.DonationPayment;
 
 @Entity
 @Table(name = "monetary_donations")
 public class MonetaryDonation extends Donation {
 
-    // Depends on DonationPayment from outside the donation classes section (Payment hierarchy)
-    // private DonationPayment payment;
+    // UML: - payment: DonationPayment  (the payment that moved the money)
+    @OneToOne(cascade = CascadeType.MERGE)
+    @JoinColumn(name = "payment_id", unique = true)
+    private DonationPayment payment;
 
     private String transactionRefID;
 
@@ -24,13 +26,13 @@ public class MonetaryDonation extends Donation {
         super(amount);
     }
 
-    // Depends on DonationPayment from outside the donation classes section (Payment hierarchy)
-    // public DonationPayment getPayment() {
-    //     return payment;
-    // }
-    // public void setPayment(DonationPayment payment) {
-    //     this.payment = payment;
-    // }
+    public DonationPayment getPayment() {
+        return payment;
+    }
+
+    public void setPayment(DonationPayment payment) {
+        this.payment = payment;
+    }
 
     public String getTransactionRefID() {
         return transactionRefID;
@@ -42,10 +44,15 @@ public class MonetaryDonation extends Donation {
 
     @Override
     public void process() {
-        // Depends on payment from outside the donation classes section:
-        // if (payment != null) {
-        //     payment.process();
-        // }
+        // The money must have arrived before the gift is recorded.
+        if (payment != null) {
+            if (payment.getStatus() != PaymentStatus.COMPLETED) {
+                throw new IllegalStateException("payment is " + payment.getStatus() + ", donation not recorded");
+            }
+            if (transactionRefID == null || transactionRefID.isEmpty()) {
+                transactionRefID = "PAY-" + payment.getPaymentID();
+            }
+        }
         if (this.transactionRefID == null || this.transactionRefID.isEmpty()) {
             this.transactionRefID = "TXN-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         }

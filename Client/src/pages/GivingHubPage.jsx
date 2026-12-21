@@ -5,7 +5,9 @@ import ContributionWidget from '../components/giving/ContributionWidget';
 import ReceiptsHistoryTable from '../components/giving/ReceiptsHistoryTable';
 import ReceiptModal from '../components/giving/ReceiptModal';
 import Footer from '../components/layout/Footer';
+import Button from '../components/common/Button';
 import { donationService } from '../services/donationService';
+import { downloadText } from '../utils/download';
 import './GivingHubPage.css';
 
 const TYPE_BADGE_VARIANT = { Monetary: 'default', Meal: 'info', 'In-Kind': 'warning' };
@@ -22,6 +24,7 @@ const toReceiptRow = (donation) => ({
   type: donation.type,
   typeBadgeVariant: TYPE_BADGE_VARIANT[donation.type] || 'default',
   description: donation.description,
+  beneficiary: donation.beneficiary,
   value: donation.amount,
   paymentMethod:
     PAYMENT_METHOD_LABEL[donation.paymentMethod] || donation.transactionRef || DELIVERY_LABEL[donation.type] || '',
@@ -36,6 +39,28 @@ export default function GivingHubPage({ user }) {
   const [historyError, setHistoryError] = useState(null);
   const [activeReceipt, setActiveReceipt] = useState(null);
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
+
+  // Yearly tax document (generated and rendered by the server)
+  const currentYear = new Date().getFullYear();
+  const [taxYear, setTaxYear] = useState(currentYear);
+  const [isGeneratingTax, setIsGeneratingTax] = useState(false);
+  const [taxResult, setTaxResult] = useState(null);
+  const [taxError, setTaxError] = useState(null);
+
+  const handleGenerateTaxDocument = async () => {
+    setTaxError(null);
+    setTaxResult(null);
+    setIsGeneratingTax(true);
+    try {
+      const doc = await donationService.generateTaxDocument(user.id, taxYear);
+      downloadText(`tax-statement-${doc.year}.txt`, doc.document);
+      setTaxResult(doc);
+    } catch (err) {
+      setTaxError(err.message);
+    } finally {
+      setIsGeneratingTax(false);
+    }
+  };
 
   // State is only set in the promise callbacks, after the request settles
   const fetchHistory = useCallback(
@@ -99,6 +124,42 @@ export default function GivingHubPage({ user }) {
               {historyError && (
                 <p className="tk-giving-hub-error" role="alert">
                   Could not load your donations: {historyError}
+                </p>
+              )}
+              <div className="tk-giving-hub-tax">
+                <div className="tk-giving-hub-tax__text">
+                  <span className="tk-giving-hub-tax__title">Annual Tax Statement</span>
+                  <span className="tk-giving-hub-tax__desc">
+                    One document listing every receipt for the year and the total deductible.
+                  </span>
+                </div>
+                <div className="tk-giving-hub-tax__actions">
+                  <select
+                    className="tk-giving-hub-tax__select"
+                    aria-label="Tax year"
+                    value={taxYear}
+                    onChange={(e) => setTaxYear(Number(e.target.value))}
+                  >
+                    {[0, 1, 2, 3, 4].map((back) => (
+                      <option key={back} value={currentYear - back}>
+                        {currentYear - back}
+                      </option>
+                    ))}
+                  </select>
+                  <Button variant="light" size="md" isLoading={isGeneratingTax} onClick={handleGenerateTaxDocument}>
+                    Download Statement
+                  </Button>
+                </div>
+              </div>
+              {taxError && (
+                <p className="tk-giving-hub-error" role="alert">
+                  Could not create the tax statement: {taxError}
+                </p>
+              )}
+              {taxResult && (
+                <p className="tk-giving-hub-tax__result" role="status">
+                  {taxResult.year}: {taxResult.receiptCount} receipts, total deductible $
+                  {taxResult.totalDeductible.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                 </p>
               )}
               <ReceiptsHistoryTable

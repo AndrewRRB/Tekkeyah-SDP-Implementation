@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DollarSign, Utensils, Package, CreditCard, Banknote, ArrowRight, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import Card from '../common/Card';
 import Button from '../common/Button';
@@ -13,7 +13,9 @@ export default function ContributionWidget({ userId, onReceiptGenerated }) {
   const [selectedAmount, setSelectedAmount] = useState(100);
   const [customAmount, setCustomAmount] = useState('');
   const [isCustom, setIsCustom] = useState(false);
-  const [beneficiary, setBeneficiary] = useState('General Community Relief Fund');
+  // '' = general fund (no beneficiaryId sent); otherwise a beneficiary's user id
+  const [beneficiaryId, setBeneficiaryId] = useState('');
+  const [beneficiaries, setBeneficiaries] = useState([]);
   const [paymentGateway, setPaymentGateway] = useState('CARD'); // 'CARD' | 'CASH'
   const [card, setCard] = useState({ brand: 'VISA', holderName: '', number: '', expiry: '', cvv: '' });
   const [cardErrors, setCardErrors] = useState({});
@@ -22,6 +24,7 @@ export default function ContributionWidget({ userId, onReceiptGenerated }) {
 
   // Meal state
   const [mealCount, setMealCount] = useState(50);
+  const [mealWeight, setMealWeight] = useState('');
   const [kitchenDepot, setKitchenDepot] = useState('District 4 Kitchen');
 
   // In-Kind state
@@ -30,6 +33,18 @@ export default function ContributionWidget({ userId, onReceiptGenerated }) {
   const [warehouseLocation, setWarehouseLocation] = useState('Central Warehouse Bay 4');
 
   const presetAmounts = [25, 50, 100, 250];
+
+  // Real beneficiaries from the server; if the list can't load, only the general fund is offered
+  useEffect(() => {
+    let active = true;
+    donationService
+      .getBeneficiaries()
+      .then((list) => active && setBeneficiaries(list || []))
+      .catch(() => active && setBeneficiaries([]));
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleAmountClick = (amt) => {
     setIsCustom(false);
@@ -55,6 +70,12 @@ export default function ContributionWidget({ userId, onReceiptGenerated }) {
     e.preventDefault();
     setSubmitError(null);
     const payingByCard = pathway === 'MONETARY' && paymentGateway === 'CARD';
+    const weightKg = parseFloat(mealWeight);
+    if (pathway === 'MEAL' && !(weightKg > 0)) {
+      setSubmitError('Enter the total weight of the meals in kg.');
+      return;
+    }
+    const target = beneficiaryId ? Number(beneficiaryId) : null;
     if (payingByCard) {
       const errors = validateCard(card);
       setCardErrors(errors);
@@ -71,18 +92,22 @@ export default function ContributionWidget({ userId, onReceiptGenerated }) {
           amount: finalAmt,
           paymentMethod: paymentGateway, // 'CARD' | 'CASH' -> PaymentStrategy on the server
           card: payingByCard ? toCardPayload(card) : null,
+          beneficiaryId: target,
         });
       } else if (pathway === 'MEAL') {
         receipt = await donationService.submitMealDonation({
           userId,
           name: `${mealCount} hot meals - ${kitchenDepot}`,
+          mealWeight: weightKg,
           mealCost: mealCount * 7.5,
+          beneficiaryId: target,
         });
       } else {
         receipt = await donationService.submitInKindDonation({
           userId,
           items: [`${inKindQty} x ${inKindItem} (${warehouseLocation})`],
           estimatedValue: inKindQty * 25,
+          beneficiaryId: target,
         });
       }
 
@@ -214,29 +239,6 @@ export default function ContributionWidget({ userId, onReceiptGenerated }) {
               </div>
             )}
 
-            {/* Cause Dropdown */}
-            <div className="tk-donate-field">
-              <label className="tk-donate-field__label">Target Program or Cause</label>
-              <select
-                className="tk-donate-select"
-                value={beneficiary}
-                onChange={(e) => setBeneficiary(e.target.value)}
-              >
-                <option value="General Community Relief Fund">
-                  General Community Relief Fund
-                </option>
-                <option value="Winter Heating & Blanket Aid">
-                  Winter Heating & Blanket Aid
-                </option>
-                <option value="District 4 Communal Kitchen">
-                  District 4 Communal Kitchen
-                </option>
-                <option value="Emergency Food Pantry">
-                  Emergency Food Pantry
-                </option>
-              </select>
-            </div>
-
             {/* Payment Strategy Selection */}
             <div className="tk-donate-field">
               <label className="tk-donate-field__label">Select Payment Method</label>
@@ -296,6 +298,24 @@ export default function ContributionWidget({ userId, onReceiptGenerated }) {
                   </button>
                 ))}
               </div>
+            </div>
+
+            <div className="tk-donate-field">
+              <label className="tk-donate-field__label" htmlFor="tk-meal-weight">
+                Total Food Weight (kg)
+              </label>
+              <input
+                id="tk-meal-weight"
+                type="number"
+                min="0.1"
+                step="0.1"
+                inputMode="decimal"
+                placeholder="e.g. 25"
+                value={mealWeight}
+                onChange={(e) => setMealWeight(e.target.value)}
+                className="tk-donate-input tk-donate-input--plain"
+                required
+              />
             </div>
 
             <div className="tk-donate-field">
@@ -363,6 +383,26 @@ export default function ContributionWidget({ userId, onReceiptGenerated }) {
             </div>
           </div>
         )}
+
+        {/* Step 3: Beneficiary (applies to every donation type) */}
+        <div className="tk-donate-section">
+          <label className="tk-donate-section__label" htmlFor="tk-beneficiary">
+            3. Who Should Receive It
+          </label>
+          <select
+            id="tk-beneficiary"
+            className="tk-donate-select"
+            value={beneficiaryId}
+            onChange={(e) => setBeneficiaryId(e.target.value)}
+          >
+            <option value="">General Community Relief Fund</option>
+            {beneficiaries.map((b) => (
+              <option key={b.userId} value={b.userId}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        </div>
 
         {/* Action Button & Badges */}
         <div className="tk-donate-submit-wrap">

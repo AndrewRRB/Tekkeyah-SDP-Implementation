@@ -1,18 +1,23 @@
 package com.tekkeyah.model.entity;
 
+import com.tekkeyah.pattern.observer.Subject;
 import jakarta.persistence.*;
 
+import java.time.LocalDateTime;
 import java.util.Observable;
 import java.util.Observer;
 
-// Depends on Donor and Beneficiary from outside the donation classes section (User hierarchy)
-// import com.tekkeyah.model.entity.Donor;
-// import com.tekkeyah.model.entity.Beneficiary;
+/**
+ * PATTERNS : FACTORY METHOD (abstract Product, built by a DonationCreator)
+ *            OBSERVER (Subject: the donor's User is attached and told when
+ *            process() finishes)
+ */
 
 @Entity
 @Table(name = "donations")
 @Inheritance(strategy = InheritanceType.JOINED)
-public abstract class Donation extends Observable/* implements Subject */ {
+@SuppressWarnings("deprecation")
+public abstract class Donation extends Observable implements Subject {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -25,8 +30,14 @@ public abstract class Donation extends Observable/* implements Subject */ {
     @JoinColumn(name = "donor_id")
     protected DonorProfile donor;
 
-    // Depends on Beneficiary from outside the donation classes section (User hierarchy)
-    // protected Beneficiary beneficiary;
+    // UML: # beneficiary: BeneficiaryProfile  (optional: no beneficiary = general fund)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "beneficiary_id")
+    protected BeneficiaryProfile beneficiary;
+
+    // When the gift was made; tax documents are per calendar year.
+    @Column(name = "donated_at", nullable = false)
+    protected LocalDateTime donatedAt = LocalDateTime.now();
 
     @OneToOne(mappedBy = "donation", cascade = CascadeType.ALL)
     protected Receipt receipt;
@@ -67,28 +78,38 @@ public abstract class Donation extends Observable/* implements Subject */ {
         this.donor = donor;
     }
 
-    // Depends on Beneficiary from outside the donation classes section (User hierarchy)
-    // public Beneficiary getBeneficiary() {
-    //     return beneficiary;
-    // }
-    // public void setBeneficiary(Beneficiary beneficiary) {
-    //     this.beneficiary = beneficiary;
-    // }
+    public BeneficiaryProfile getBeneficiary() {
+        return beneficiary;
+    }
 
+    /** Use BeneficiaryProfile.receive(d), which links both sides. */
+    void setBeneficiary(BeneficiaryProfile beneficiary) {
+        this.beneficiary = beneficiary;
+    }
+
+    public LocalDateTime getDonatedAt() {
+        return donatedAt;
+    }
+
+     @Override
      public void attach(Observer o) {
          this.addObserver(o);
      }
+     @Override
      public void detach(Observer o) {
         this.deleteObserver(o);
      }
+     @Override
      public void notifyObservers(String msg) {
          setChanged();
          super.notifyObservers(msg);
      }
 
+    /** Issues the receipt once; calling it again returns the same receipt. */
     public Receipt generateReceipt() {
-        Receipt r = new Receipt(this);
-        this.receipt = r;
-        return r;
+        if (receipt == null) {
+            receipt = new Receipt(this);
+        }
+        return receipt;
     }
 }

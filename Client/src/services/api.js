@@ -4,7 +4,10 @@
  */
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
 
-export async function apiClient(endpoint, { method = 'GET', body, headers = {} } = {}) {
+/**
+ * responseType: 'json' (default) or 'text' for plain-text downloads such as receipts.
+ */
+export async function apiClient(endpoint, { method = 'GET', body, headers = {}, responseType = 'json' } = {}) {
   const config = {
     method,
     headers: {
@@ -22,8 +25,10 @@ export async function apiClient(endpoint, { method = 'GET', body, headers = {} }
     const errorData = await res.json().catch(() => ({}));
     throw new Error(errorData.error || errorData.message || `Request failed with status ${res.status}`);
   }
-  if (res.status === 204) {
-    return null;
+  // 204, and 202 from "send reminders", have no body
+  const text = await res.text();
+  if (responseType === 'text') {
+    return text;
   }
-  return await res.json();
+  return text ? JSON.parse(text) : null;
 }
