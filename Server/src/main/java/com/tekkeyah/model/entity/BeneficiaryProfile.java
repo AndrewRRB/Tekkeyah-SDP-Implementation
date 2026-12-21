@@ -38,9 +38,9 @@ import jakarta.persistence.Table;
  *     NotificationStrategy (the User is the Observer; nothing is duplicated
  *     in this profile).
  *
- * DONATIONS
- *   received: donations directed to this beneficiary (0..*). receive(d) links
- *   both sides; the Donation row holds the foreign key.
+ * DONATIONS (wired on the donation-implementation branch)
+ *   received: the donations directed to this beneficiary (0..*).
+ *   receive(d) links both sides; the Donation owns the foreign key.
  * ============================================================================
  */
 @Entity
@@ -62,7 +62,6 @@ public class BeneficiaryProfile {
     @Column(name = "need")
     private List<String> needs = new ArrayList<>();
 
-    // UML: - received: List<Donation> [0..*]
     @OneToMany(mappedBy = "beneficiary")
     private List<Donation> received = new ArrayList<>();
 

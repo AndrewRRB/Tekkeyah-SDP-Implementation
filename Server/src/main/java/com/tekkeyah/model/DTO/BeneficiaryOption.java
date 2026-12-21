@@ -1,5 +1,5 @@
 package com.tekkeyah.model.DTO;
 
-/** One entry of GET /api/donations/beneficiaries: the beneficiary's user id and name. */
+/** One choice in the donation form's beneficiary picker: name only, no contact details or needs. */
 public record BeneficiaryOption(int userId, String name) {
 }

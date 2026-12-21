@@ -17,6 +17,7 @@ import com.tekkeyah.model.enums.NotificationChannel;
  *   builds the real User. "channel" is optional; it defaults to EMAIL.
  * ============================================================================
  */
-public record CreateUserRequest(String name, String email, String phone, NotificationChannel channel) {
+public record CreateUserRequest(String name, String email, String countryCode, String phone,
+                                NotificationChannel channel) {
 
 }

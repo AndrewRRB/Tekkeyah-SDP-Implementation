@@ -1,5 +1,5 @@
 package com.tekkeyah.model.DTO;
 
-/** POST /api/donations/tax-documents body. */
-public record TaxDocumentRequest(Integer userId, Integer year) {
+/** Body of POST /api/donations/tax-documents. */
+public record TaxDocumentRequest(Integer donorId, Integer year) {
 }

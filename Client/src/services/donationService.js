@@ -2,9 +2,10 @@ import { apiClient } from './api';
 
 /**
  * Every call hits the Spring backend; nothing is faked on failure.
- * Responses are DonationResponse objects:
- * { donationId, type, amount, description, items, mealWeight, transactionRef,
- *   paymentMethod, receiptId, receiptNumber, issuedAt, userId }
+ * Responses are the server's DonationResponse objects:
+ * { donationId, receiptNumber, donationType, amount, description,
+ *   paymentMethod, status, beneficiary, timestamp }
+ * The server calls the donor "donorId"; the pages keep passing userId.
  */
 export const donationService = {
   /**
@@ -15,21 +16,21 @@ export const donationService = {
   submitMonetaryDonation({ userId, amount, paymentMethod, card, beneficiaryId = null }) {
     return apiClient('/donations/monetary', {
       method: 'POST',
-      body: { userId, amount, paymentMethod, card: paymentMethod === 'CARD' ? card : null, beneficiaryId },
+      body: { donorId: userId, amount, paymentMethod, card: paymentMethod === 'CARD' ? card : null, beneficiaryId },
     });
   },
 
   submitMealDonation({ userId, name, mealWeight, mealCost, beneficiaryId = null }) {
     return apiClient('/donations/meal', {
       method: 'POST',
-      body: { userId, name, mealWeight, mealCost, beneficiaryId },
+      body: { donorId: userId, mealName: name, mealWeight, mealCost, beneficiaryId },
     });
   },
 
   submitInKindDonation({ userId, items, estimatedValue, beneficiaryId = null }) {
     return apiClient('/donations/in-kind', {
       method: 'POST',
-      body: { userId, items, estimatedValue, beneficiaryId },
+      body: { donorId: userId, items, estimatedValue, beneficiaryId },
     });
   },
 
@@ -37,7 +38,7 @@ export const donationService = {
    * All donations of one user, newest first.
    */
   getDonationHistory(userId) {
-    return apiClient(`/donations?userId=${encodeURIComponent(userId)}`);
+    return apiClient(`/donations/history?donorId=${encodeURIComponent(userId)}`);
   },
 
   /**
@@ -62,7 +63,7 @@ export const donationService = {
   generateTaxDocument(userId, year) {
     return apiClient('/donations/tax-documents', {
       method: 'POST',
-      body: { userId, year },
+      body: { donorId: userId, year },
     });
   },
 };

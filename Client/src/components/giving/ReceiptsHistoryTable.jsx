@@ -6,7 +6,7 @@ import Button from '../common/Button';
 import EmptyState from '../common/EmptyState';
 import './ReceiptsHistoryTable.css';
 
-export default function ReceiptsHistoryTable({ receipts = [], isLoading = false, onRefresh, onViewReceipt, onGoToDonate }) {
+export default function ReceiptsHistoryTable({ receipts = [], isLoading = false, onRefresh, onViewReceipt, onDownloadReceipt, onGoToDonate }) {
   const [filter, setFilter] = useState('ALL'); // 'ALL' | 'MONETARY' | 'IN_KIND'
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -119,8 +119,8 @@ export default function ReceiptsHistoryTable({ receipts = [], isLoading = false,
                     <button
                       type="button"
                       className="tk-history-table__download-btn"
-                      onClick={() => alert(`Downloading PDF for ${row.ref}`)}
-                      aria-label="Download receipt PDF"
+                      onClick={() => onDownloadReceipt?.(row)}
+                      aria-label={`Download receipt ${row.ref}`}
                     >
                       <Download size={15} />
                     </button>

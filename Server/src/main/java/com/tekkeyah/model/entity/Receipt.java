@@ -1,6 +1,7 @@
 package com.tekkeyah.model.entity;
 
 import com.tekkeyah.pattern.template.DocumentGenerator;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -10,9 +11,14 @@ import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
 /**
- * PATTERN : TEMPLATE METHOD (ConcreteClass of DocumentGenerator).
+ * ============================================================================
+ * PATTERN : TEMPLATE METHOD (ConcreteClass of DocumentGenerator)
+ * PART    : Receipt, in the DONATIONS box of the diagram
+ * ----------------------------------------------------------------------------
  * One receipt per donation, created by Donation.generateReceipt().
- * Overrides renderBody() (what was given) and renderFooter() (tax-deductible line).
+ * Overrides only the steps that differ: renderBody() (what was given) and
+ * renderFooter() (the tax-deductible line). Header and export are inherited.
+ * ============================================================================
  */
 @Entity
 @Table(name = "receipts")
@@ -20,9 +26,10 @@ public class Receipt extends DocumentGenerator {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "receipt_id")
     private int receiptID;
 
-    @OneToOne
+    @OneToOne(optional = false)
     @JoinColumn(name = "donation_id", nullable = false, unique = true)
     private Donation donation;
 
@@ -30,24 +37,25 @@ public class Receipt extends DocumentGenerator {
         super();
     }
 
-    public Receipt(Donation donation) {
+    Receipt(Donation donation) {
         super("Donation Receipt");
         this.donation = donation;
     }
 
-    /** e.g. TK-000042 (receiptID is assigned on save). */
+    /** Human-friendly number, e.g. TK-2026-0042 (receiptID is set on save). */
     public String getReceiptNumber() {
-        return String.format("TK-%06d", receiptID);
+        return String.format("TK-%d-%04d", issuedAt.getYear(), receiptID);
     }
 
     @Override
     protected void renderBody(StringBuilder out) {
         out.append("Receipt no.:   ").append(getReceiptNumber()).append('\n')
-           .append("Donor:         ").append(nameOf(donation.getDonor() == null ? null : donation.getDonor().getUser())).append('\n')
-           .append("Donation type: ").append(donation.getClass().getSimpleName().replace("Donation", "")).append('\n')
+           .append("Donor:         ").append(donorName()).append('\n')
+           .append("Donation type: ").append(donation.getDonationType()).append('\n')
+           .append("Details:       ").append(donation.describe()).append('\n')
            .append("Value:         ").append(String.format("%.2f", donation.getAmount())).append('\n');
         if (donation.getBeneficiary() != null) {
-            out.append("Beneficiary:   ").append(nameOf(donation.getBeneficiary().getUser())).append('\n');
+            out.append("Beneficiary:   ").append(donation.getBeneficiary().getUser().getName()).append('\n');
         }
     }
 
@@ -57,15 +65,12 @@ public class Receipt extends DocumentGenerator {
            .append("This donation is tax-deductible. Keep this receipt for your records.\n");
     }
 
-    private static String nameOf(User u) {
-        return u == null ? "-" : u.getName();
+    private String donorName() {
+        DonorProfile donor = donation.getDonor();
+        return (donor == null || donor.getUser() == null) ? "-" : donor.getUser().getName();
     }
 
-    public int getReceiptID() {
-        return receiptID;
-    }
+    public int getReceiptID() { return receiptID; }
 
-    public Donation getDonation() {
-        return donation;
-    }
+    public Donation getDonation() { return donation; }
 }

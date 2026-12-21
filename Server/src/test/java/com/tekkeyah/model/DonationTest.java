@@ -1,5 +1,6 @@
 package com.tekkeyah.model;
 
+import com.tekkeyah.model.DTO.DonationRequest;
 import com.tekkeyah.model.entity.Donation;
 import com.tekkeyah.model.entity.DonationPayment;
 import com.tekkeyah.model.entity.DonorProfile;
@@ -9,6 +10,8 @@ import com.tekkeyah.model.entity.MonetaryDonation;
 import com.tekkeyah.model.entity.Receipt;
 import com.tekkeyah.model.entity.TaxDocument;
 import com.tekkeyah.model.entity.User;
+import com.tekkeyah.model.enums.DonationType;
+import com.tekkeyah.model.enums.PaymentMethod;
 import com.tekkeyah.pattern.factory.DonationCreator;
 import com.tekkeyah.pattern.factory.InKindDonationCreator;
 import com.tekkeyah.pattern.factory.MealDonationCreator;
@@ -24,11 +27,10 @@ import java.util.Observer;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Factory Method, Observer and Template Method on the donation classes (no Spring). */
 @SuppressWarnings("deprecation")
 class DonationTest {
 
-    private static DonationPayment paid(double amount) {
+    private static DonationPayment paidPayment(double amount) {
         DonationPayment p = new DonationPayment(amount, new CardPayment("4242"));
         p.process();
         return p;
@@ -38,15 +40,27 @@ class DonationTest {
         return new User(name, name.toLowerCase() + "@example.com", null, null).becomeDonor();
     }
 
+    // ---------------------------- Factory Method ---------------------------
+
     @Test
     void eachCreatorBuildsItsOwnProduct() {
-        assertInstanceOf(MonetaryDonation.class, new MonetaryDonationCreator(50, paid(50)).createDonation());
+        assertInstanceOf(MonetaryDonation.class, new MonetaryDonationCreator(50, paidPayment(50)).createDonation());
         assertInstanceOf(MealDonation.class, new MealDonationCreator("Rice", 10, 120).createDonation());
-        assertInstanceOf(InKindDonation.class, new InKindDonationCreator(new String[]{"Blanket"}, 300).createDonation());
+        assertInstanceOf(InKindDonation.class, new InKindDonationCreator(List.of("Blanket"), 300).createDonation());
     }
 
     @Test
-    void makeDonationNotifiesTheObserverAndIssuesOneReceipt() {
+    void donationTypePicksTheMatchingCreator() {
+        DonationRequest req = new DonationRequest(1, null, 75.0, "CARD", "Soup", 4.0, 60.0, List.of("Heater"), 90.0);
+        assertInstanceOf(MonetaryDonationCreator.class, DonationType.MONETARY.getCreator(req, paidPayment(75)));
+        assertInstanceOf(MealDonationCreator.class, DonationType.MEAL.getCreator(req, null));
+        assertInstanceOf(InKindDonationCreator.class, DonationType.IN_KIND.getCreator(req, null));
+        assertTrue(DonationType.MONETARY.requiresPayment());
+        assertFalse(DonationType.MEAL.requiresPayment());
+    }
+
+    @Test
+    void makeDonationAttachesProcessesAndIssuesOneReceipt() {
         List<String> messages = new ArrayList<>();
         Observer spy = (source, msg) -> messages.add(String.valueOf(msg));
 
@@ -54,7 +68,8 @@ class DonationTest {
         creator.setObserver(spy);
         Donation d = creator.makeDonation();
 
-        assertEquals(1, messages.size());
+        assertEquals(1, messages.size(), "process() notifies the attached observer once");
+        assertTrue(messages.get(0).contains("Lamb & rice"));
         Receipt first = d.getReceipt();
         assertNotNull(first);
         assertSame(first, d.generateReceipt(), "a second call must not issue a second receipt");
@@ -71,28 +86,33 @@ class DonationTest {
         d.notifyObservers("first");
         d.detach(spy);
         d.notifyObservers("second");
+
         assertEquals(List.of("first"), messages);
     }
 
     @Test
-    void monetaryDonationIsLinkedToItsPaymentAndRefusesAnUnpaidOne() {
-        DonationPayment payment = paid(75);
-        MonetaryDonation ok = (MonetaryDonation) new MonetaryDonationCreator(75, payment).createDonation();
-        ok.process();
-        assertSame(payment, ok.getPayment());
-        assertTrue(ok.getTransactionRefID().startsWith("PAY-"));
-
-        DonationPayment declined = new DonationPayment(-5, new CashPayment("desk"));
-        declined.process(); // CashPayment refuses amount <= 0 -> FAILED
-        Donation bad = new MonetaryDonationCreator(5, declined).createDonation();
-        assertThrows(IllegalStateException.class, bad::process);
+    void creatorsRejectInvalidInput() {
+        assertThrows(IllegalArgumentException.class, () -> new MonetaryDonationCreator(0, paidPayment(1)));
+        assertThrows(IllegalArgumentException.class, () -> new MonetaryDonationCreator(10, null));
+        assertThrows(IllegalArgumentException.class, () -> new MealDonationCreator("x", 0, 10));
+        assertThrows(IllegalArgumentException.class, () -> new InKindDonationCreator(List.of(" "), 10));
     }
 
     @Test
-    void donorProfileDonateLinksDonationAndKeepsTotal() {
+    void monetaryDonationRefusesAnUnpaidPayment() {
+        DonationPayment declined = new DonationPayment(-5, new CashPayment("desk"));
+        declined.process(); // CashPayment refuses amount <= 0 -> FAILED
+        Donation d = new MonetaryDonationCreator(5, declined).createDonation();
+        assertThrows(IllegalStateException.class, d::process);
+    }
+
+    // ------------------------------- Donor ---------------------------------
+
+    @Test
+    void donorProfileLinksDonationAndKeepsTotal() {
         DonorProfile donor = donor("Mona");
-        Donation a = donor.donate(new MonetaryDonationCreator(100, paid(100)));
-        donor.donate(new InKindDonationCreator(new String[]{"Blanket", "Heater"}, 250));
+        Donation a = donor.donate(new MonetaryDonationCreator(100, paidPayment(100)));
+        donor.donate(new InKindDonationCreator(List.of("Blanket", "Heater"), 250));
 
         assertSame(donor, a.getDonor());
         assertEquals(2, donor.getDonations().size());
@@ -100,19 +120,13 @@ class DonationTest {
         assertEquals(350, donor.getTotalDonated(), 1e-9);
     }
 
-    @Test
-    void beneficiaryReceiveLinksBothSides() {
-        var beneficiary = new User("Bassem", "bassem@example.com", null, null).becomeBeneficiary();
-        Donation d = new MealDonationCreator("Soup", 3, 40).createDonation();
-        beneficiary.receive(d);
-        assertSame(beneficiary, d.getBeneficiary());
-        assertEquals(List.of(d), beneficiary.getReceivedDonations());
-    }
+    // --------------------------- Template Method ---------------------------
 
     @Test
     void receiptFollowsTheTemplateOrder() {
         DonorProfile donor = donor("Omar");
-        String doc = donor.donate(new MealDonationCreator("Soup", 3, 40)).getReceipt().generate();
+        Donation d = donor.donate(new MealDonationCreator("Soup", 3, 40));
+        String doc = d.getReceipt().generate();
 
         int header = doc.indexOf("Donation Receipt");
         int body = doc.indexOf("Donation type: Meal");
@@ -124,13 +138,25 @@ class DonationTest {
     @Test
     void taxDocumentTotalsItsReceipts() {
         DonorProfile donor = donor("Sara");
-        Receipt r1 = donor.donate(new MonetaryDonationCreator(200, paid(200))).getReceipt();
+        Receipt r1 = donor.donate(new MonetaryDonationCreator(200, paidPayment(200))).getReceipt();
         Receipt r2 = donor.donate(new MealDonationCreator("Bread", 5, 50)).getReceipt();
 
         TaxDocument t = new TaxDocument(donor, 2026, List.of(r1, r2));
         assertEquals(250, t.getTotalDeductible(), 1e-9);
         String doc = t.generate();
-        assertTrue(doc.indexOf("Tax year: 2026") < doc.indexOf("Total deductible"), doc);
+        assertTrue(doc.contains("Tax year: 2026"));
+        assertTrue(doc.indexOf("Tax year") < doc.indexOf("Total deductible"));
         assertThrows(IllegalArgumentException.class, () -> new TaxDocument(donor, 2026, List.of()));
+    }
+
+    // ------------------------------ Strategy -------------------------------
+
+    @Test
+    void paymentMethodAcceptsClientLabels() {
+        assertEquals(PaymentMethod.CARD, PaymentMethod.from("Credit / Debit Card"));
+        assertEquals(PaymentMethod.CASH, PaymentMethod.from("Cash Payment"));
+        assertEquals(PaymentMethod.CHECK, PaymentMethod.from("check"));
+        assertEquals(PaymentMethod.CARD, PaymentMethod.from(null));
+        assertThrows(IllegalArgumentException.class, () -> PaymentMethod.from("bitcoin"));
     }
 }

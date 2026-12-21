@@ -1,6 +1,7 @@
 package com.tekkeyah.model.entity;
 
 import com.tekkeyah.pattern.template.DocumentGenerator;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -16,10 +17,19 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * PATTERN : TEMPLATE METHOD (ConcreteClass of DocumentGenerator).
- * A donor's yearly summary of their receipts (1..*). Overrides renderHeader()
- * (donor + tax year) and renderBody() (table of receipts).
- * receipts is many-to-many so a second document for the same year can reuse them.
+ * ============================================================================
+ * PATTERN : TEMPLATE METHOD (ConcreteClass of DocumentGenerator)
+ * PART    : TaxDocument, in the DONATIONS box of the diagram
+ * ----------------------------------------------------------------------------
+ * A yearly summary of one donor's receipts (1..*). Overrides renderHeader()
+ * (adds donor and tax year to the letterhead) and renderBody() (the table of
+ * receipts). totalDeductible is computed once, when the document is built.
+ *
+ * DIFFERENCE FROM THE FIRST BRANCH
+ *   receipts is @ManyToMany. The old @OneToMany + @JoinTable put a UNIQUE
+ *   constraint on receipt_id, so issuing a second tax document for the same
+ *   year (after a new donation) failed.
+ * ============================================================================
  */
 @Entity
 @Table(name = "tax_documents")
@@ -27,13 +37,14 @@ public class TaxDocument extends DocumentGenerator {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "document_id")
     private int documentID;
 
-    // UML: - donor: DonorProfile
     @ManyToOne(optional = false)
     @JoinColumn(name = "donor_id", nullable = false)
     private DonorProfile donor;
 
+    @Column(name = "tax_year", nullable = false)
     private int taxYear;
 
     @ManyToMany
@@ -44,6 +55,7 @@ public class TaxDocument extends DocumentGenerator {
     )
     private List<Receipt> receipts = new ArrayList<>();
 
+    @Column(name = "total_deductible", nullable = false)
     private double totalDeductible;
 
     protected TaxDocument() {
@@ -56,7 +68,7 @@ public class TaxDocument extends DocumentGenerator {
             throw new IllegalArgumentException("donor is required");
         }
         if (receipts == null || receipts.isEmpty()) {
-            throw new IllegalArgumentException("no donations in " + taxYear);
+            throw new IllegalArgumentException("no receipts for tax year " + taxYear);
         }
         this.donor = donor;
         this.taxYear = taxYear;
@@ -74,13 +86,12 @@ public class TaxDocument extends DocumentGenerator {
 
     @Override
     protected void renderBody(StringBuilder out) {
-        out.append(String.format("%-12s %-10s %12s%n", "Receipt", "Type", "Value"));
+        out.append(String.format("%-14s %-10s %12s%n", "Receipt", "Type", "Value"));
         for (Receipt r : receipts) {
             Donation d = r.getDonation();
-            out.append(String.format("%-12s %-10s %12.2f%n",
-                    r.getReceiptNumber(), d.getClass().getSimpleName().replace("Donation", ""), d.getAmount()));
+            out.append(String.format("%-14s %-10s %12.2f%n", r.getReceiptNumber(), d.getDonationType(), d.getAmount()));
         }
-        out.append(String.format("%-23s %12.2f%n", "Total deductible", totalDeductible));
+        out.append(String.format("%-25s %12.2f%n", "Total deductible", totalDeductible));
     }
 
     public int getDocumentID() { return documentID; }

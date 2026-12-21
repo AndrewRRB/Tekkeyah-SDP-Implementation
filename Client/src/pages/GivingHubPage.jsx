@@ -11,24 +11,24 @@ import { downloadText } from '../utils/download';
 import './GivingHubPage.css';
 
 const TYPE_BADGE_VARIANT = { Monetary: 'default', Meal: 'info', 'In-Kind': 'warning' };
-const PAYMENT_METHOD_LABEL = { CARD: 'Credit / Debit Card', CASH: 'Cash Payment', CHECK: 'Check' };
+const PAYMENT_METHOD_LABEL = { CardPayment: 'Credit / Debit Card', CashPayment: 'Cash Payment', CheckPayment: 'Check' };
 const DELIVERY_LABEL = { Meal: 'Kitchen Drop-off', 'In-Kind': 'Physical Delivery' };
 
 // Server DonationResponse -> row shape used by the table and the receipt modal.
 const toReceiptRow = (donation) => ({
   id: donation.donationId,
-  date: donation.issuedAt
-    ? new Date(donation.issuedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  date: donation.timestamp
+    ? new Date(donation.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     : '',
   ref: donation.receiptNumber,
-  type: donation.type,
-  typeBadgeVariant: TYPE_BADGE_VARIANT[donation.type] || 'default',
+  type: donation.donationType,
+  typeBadgeVariant: TYPE_BADGE_VARIANT[donation.donationType] || 'default',
   description: donation.description,
   beneficiary: donation.beneficiary,
   value: donation.amount,
   paymentMethod:
-    PAYMENT_METHOD_LABEL[donation.paymentMethod] || donation.transactionRef || DELIVERY_LABEL[donation.type] || '',
-  status: 'COMPLETED',
+    PAYMENT_METHOD_LABEL[donation.paymentMethod] || DELIVERY_LABEL[donation.donationType] || '',
+  status: donation.status || 'COMPLETED',
   statusVariant: 'success',
 });
 
@@ -39,6 +39,8 @@ export default function GivingHubPage({ user }) {
   const [historyError, setHistoryError] = useState(null);
   const [activeReceipt, setActiveReceipt] = useState(null);
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
+
+  const [downloadError, setDownloadError] = useState(null);
 
   // Yearly tax document (generated and rendered by the server)
   const currentYear = new Date().getFullYear();
@@ -91,6 +93,16 @@ export default function GivingHubPage({ user }) {
     setReceiptsList((prev) => [row, ...prev]);
     setActiveReceipt(row);
     setIsReceiptModalOpen(true);
+  };
+
+  // The table's download icon: same server-rendered receipt as the modal's button
+  const handleDownloadReceipt = async (receipt) => {
+    setDownloadError(null);
+    try {
+      downloadText(`${receipt.ref}.txt`, await donationService.getReceiptDocument(receipt.id));
+    } catch (err) {
+      setDownloadError(err.message);
+    }
   };
 
   const handleViewReceipt = (receipt) => {
@@ -162,11 +174,17 @@ export default function GivingHubPage({ user }) {
                   {taxResult.totalDeductible.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                 </p>
               )}
+              {downloadError && (
+                <p className="tk-giving-hub-error" role="alert">
+                  Could not download the receipt: {downloadError}
+                </p>
+              )}
               <ReceiptsHistoryTable
                 receipts={receiptsList}
                 isLoading={isLoadingHistory}
                 onRefresh={refreshHistory}
                 onViewReceipt={handleViewReceipt}
+                onDownloadReceipt={handleDownloadReceipt}
                 onGoToDonate={() => setActiveTab('DONATE')}
               />
             </div>

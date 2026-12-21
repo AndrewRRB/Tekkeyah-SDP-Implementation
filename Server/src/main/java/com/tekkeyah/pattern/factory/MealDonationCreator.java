@@ -3,17 +3,20 @@ package com.tekkeyah.pattern.factory;
 import com.tekkeyah.model.entity.Donation;
 import com.tekkeyah.model.entity.MealDonation;
 
+/** FACTORY METHOD - concrete creator for MealDonation. */
 public class MealDonationCreator extends DonationCreator {
-    private String name;
-    private double mealWeight;
-    private double mealCost;
 
-    public MealDonationCreator() {
-        super();
-    }
+    private final String name;
+    private final double mealWeight;
+    private final double mealCost;
 
-    public MealDonationCreator(String name,double mealWeight, double mealCost) {
-        super();
+    public MealDonationCreator(String name, double mealWeight, double mealCost) {
+        if (!(mealWeight > 0)) {
+            throw new IllegalArgumentException("mealWeight must be greater than 0");
+        }
+        if (mealCost < 0) {
+            throw new IllegalArgumentException("mealCost must not be negative");
+        }
         this.name = name;
         this.mealWeight = mealWeight;
         this.mealCost = mealCost;
@@ -21,11 +24,6 @@ public class MealDonationCreator extends DonationCreator {
 
     @Override
     public Donation createDonation() {
-        MealDonation donation = new MealDonation();
-        donation.setName(this.name);
-        donation.setMealWeight(this.mealWeight);
-        donation.setMealCost(this.mealCost);
-        donation.setAmount(this.mealCost);
-        return donation;
+        return new MealDonation(name, mealWeight, mealCost);
     }
 }

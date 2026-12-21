@@ -11,7 +11,7 @@ import com.tekkeyah.pattern.factory.TicketPaymentCreator;
 import com.tekkeyah.pattern.strategy.*;
 import com.tekkeyah.repository.EventRepository;
 import com.tekkeyah.repository.TicketPaymentRepository;
-import com.tekkeyah.service.UserService;
+import com.tekkeyah.service.RealUserService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,13 +32,13 @@ public class EventServiceFacade {
     private final TicketPaymentCreator paymentCreator;
     private final EventRepository eventRepository;
     private final TicketPaymentRepository ticketPaymentRepository;
-    private final UserService userService;
+    private final RealUserService userService;
 
     public EventServiceFacade(Map<String, EventCreator> eventCreators,
                               TicketPaymentCreator paymentCreator,
                               EventRepository eventRepository,
                               TicketPaymentRepository ticketPaymentRepository,
-                              UserService userService) {
+                              RealUserService userService) {
         this.eventCreators = eventCreators;
         this.paymentCreator = paymentCreator;
         this.eventRepository = eventRepository;
@@ -75,7 +75,7 @@ public class EventServiceFacade {
     /** Seat check -> registration -> ticket -> payment, all in one transaction. */
     public RegistrationResponse registerForEvent(int eventId, int userId, PaymentMethod method) {
         Event event = findEvent(eventId);
-        User user = userService.loadUser(userId);
+        User user = userService.findUser(userId);
 
         EventRegistration registration = event.register(user);
         if (event.getTicketPrice() > 0) {
@@ -153,7 +153,7 @@ public class EventServiceFacade {
 
     /** Observers are not stored in the database, so attach them again after loading. */
     private void attachAttendees(Event event) {
-        event.getAttendees().forEach(u -> event.attach(userService.loadUser(u.getUserID())));
+        event.getAttendees().forEach(u -> event.attach(userService.findUser(u.getUserID())));
     }
 
     /** The strategy is @Transient, so rebuild it before a loaded payment can refund. */

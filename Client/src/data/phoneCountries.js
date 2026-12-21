@@ -1,7 +1,6 @@
 /**
  * Supported phone countries. minDigits / maxDigits count the national number
- * WITHOUT the leading trunk "0". Keep in sync with the server's
- * Server/src/main/java/com/tekkeyah/util/PhoneNumbers.java.
+ * WITHOUT the leading trunk "0". The server only checks for 7 to 12 digits.
  */
 export const PHONE_COUNTRIES = [
   { iso: 'EG', name: 'Egypt', dialCode: '+20', minDigits: 10, maxDigits: 10, example: '10 1234 5678' },

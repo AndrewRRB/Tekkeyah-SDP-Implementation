@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 
 import java.util.ArrayList;
@@ -41,9 +42,10 @@ import java.util.Objects;
  *   - Receipt and TaxDocument (Donation branch) are read through here:
  *     getReceipts() / the tax document is built from this donor's receipts.
  *
- * DONATIONS
- *   donate(c) runs the creator's makeDonation(), links the donation to this
- *   donor and adds it to the running total.
+ * DONATIONS (wired on the donation-implementation branch)
+ *   donate(c) is the only place a donation is linked to its donor and the
+ *   running total grows, so DonationServiceFacade never touches
+ *   totalDonated directly.
  * ============================================================================
  */
 @Entity
@@ -63,8 +65,8 @@ public class DonorProfile {
     @Column(name = "total_donated")
     private double totalDonated;
 
-    // UML: - donations: List<Donation> [0..*]
     @OneToMany(mappedBy = "donor", cascade = CascadeType.ALL)
+    @OrderBy("donatedAt DESC")
     private List<Donation> donations = new ArrayList<>();
 
     public DonorProfile() {}
@@ -81,7 +83,10 @@ public class DonorProfile {
         this.totalDonated += amount;
     }
 
-    /** FACTORY METHOD: the creator builds, processes and receipts the donation. */
+    /**
+     * FACTORY METHOD entry point: the creator builds, processes and receipts
+     * the donation; this profile only links it and updates the total.
+     */
     public Donation donate(DonationCreator c) {
         Objects.requireNonNull(c, "creator is required");
         Donation d = c.makeDonation();
@@ -91,6 +96,7 @@ public class DonorProfile {
         return d;
     }
 
+    /** Newest first. */
     public List<Donation> getDonations() {
         return Collections.unmodifiableList(donations);
     }
