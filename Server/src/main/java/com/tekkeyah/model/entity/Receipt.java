@@ -1,76 +1,68 @@
 package com.tekkeyah.model.entity;
 
-import com.tekkeyah.pattern.template.DocumentGenerator;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToOne;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
 
-/**
- * ============================================================================
- * PATTERN : TEMPLATE METHOD (ConcreteClass of DocumentGenerator)
- * PART    : Receipt, in the DONATIONS box of the diagram
- * ----------------------------------------------------------------------------
- * One receipt per donation, created by Donation.generateReceipt().
- * Overrides only the steps that differ: renderBody() (what was given) and
- * renderFooter() (the tax-deductible line). Header and export are inherited.
- * ============================================================================
- */
 @Entity
 @Table(name = "receipts")
-public class Receipt extends DocumentGenerator {
+public class Receipt {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "receipt_id")
     private int receiptID;
 
-    @OneToOne(optional = false)
-    @JoinColumn(name = "donation_id", nullable = false, unique = true)
+    @OneToOne
+    @JoinColumn(name = "donation_id", nullable = false)
     private Donation donation;
 
-    protected Receipt() {
-        super();
+    private LocalDateTime issuedAt;
+
+    public Receipt() {
+        this.issuedAt = LocalDateTime.now();
     }
 
-    Receipt(Donation donation) {
-        super("Donation Receipt");
+    public Receipt(Donation donation) {
+        this.donation = donation;
+        this.issuedAt = LocalDateTime.now();
+    }
+
+    public int getReceiptID() {
+        return receiptID;
+    }
+
+    public void setReceiptID(int receiptID) {
+        this.receiptID = receiptID;
+    }
+
+    public Donation getDonation() {
+        return donation;
+    }
+
+    public void setDonation(Donation donation) {
         this.donation = donation;
     }
 
-    /** Human-friendly number, e.g. TK-2026-0042 (receiptID is set on save). */
-    public String getReceiptNumber() {
-        return String.format("TK-%d-%04d", issuedAt.getYear(), receiptID);
+    public LocalDateTime getIssuedAt() {
+        return issuedAt;
     }
 
-    @Override
-    protected void renderBody(StringBuilder out) {
-        out.append("Receipt no.:   ").append(getReceiptNumber()).append('\n')
-           .append("Donor:         ").append(donorName()).append('\n')
-           .append("Donation type: ").append(donation.getDonationType()).append('\n')
-           .append("Details:       ").append(donation.describe()).append('\n')
-           .append("Value:         ").append(String.format("%.2f", donation.getAmount())).append('\n');
-        if (donation.getBeneficiary() != null) {
-            out.append("Beneficiary:   ").append(donation.getBeneficiary().getUser().getName()).append('\n');
-        }
+    public void setIssuedAt(LocalDateTime issuedAt) {
+        this.issuedAt = issuedAt;
     }
 
-    @Override
-    protected void renderFooter(StringBuilder out) {
-        out.append("----------------------------------------\n")
-           .append("This donation is tax-deductible. Keep this receipt for your records.\n");
+    public String toText() {
+        int dId = (donation != null) ? donation.getDonationID() : 0;
+        double amt = (donation != null) ? donation.getAmount() : 0.0;
+        String type = (donation != null) ? donation.getClass().getSimpleName() : "Donation";
+
+        return "Receipt ID: " + receiptID + "\n" +
+               "Donation ID: " + dId + "\n" +
+               "Donation Type: " + type + "\n" +
+               "Amount: $" + amt + "\n" +
+               "Issued At: " + issuedAt;
     }
 
-    private String donorName() {
-        DonorProfile donor = donation.getDonor();
-        return (donor == null || donor.getUser() == null) ? "-" : donor.getUser().getName();
+    public void download() {
+        System.out.println("Downloading receipt #" + receiptID + ":\n" + toText());
     }
-
-    public int getReceiptID() { return receiptID; }
-
-    public Donation getDonation() { return donation; }
 }

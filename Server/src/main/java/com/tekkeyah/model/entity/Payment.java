@@ -3,19 +3,13 @@ package com.tekkeyah.model.entity;
 import com.tekkeyah.pattern.strategy.PaymentStrategy;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.Observable;
 import java.util.Observer;
-
-import com.tekkeyah.pattern.observer.ObservableSupport;
 
 @Entity
 @Table(name = "payments")
 @Inheritance(strategy = InheritanceType.JOINED)
-public abstract class Payment {
-
-    // OBSERVER: the subject bookkeeping is held, not inherited. Extending
-    // java.util.Observable made Spring Data fail at startup (see ObservableSupport).
-    @Transient
-    private final transient ObservableSupport observers = new ObservableSupport(this);
+public abstract class Payment extends Observable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -51,6 +45,7 @@ public abstract class Payment {
         }
         boolean ok = method.pay(amount);
         status = ok ? PaymentStatus.COMPLETED : PaymentStatus.FAILED;
+        setChanged();
         notifyObservers("Payment " + status);
         return ok;
     }
@@ -62,21 +57,23 @@ public abstract class Payment {
         boolean ok = method.refund(amount);
         if (ok) {
             status = PaymentStatus.REFUNDED;
+            setChanged();
             notifyObservers("Payment " + status);
         }
         return ok;
     }
 
     public void attach(Observer o) {
-        observers.addObserver(o);
+        this.addObserver(o);
     }
 
     public void detach(Observer o) {
-        observers.deleteObserver(o);
+        this.deleteObserver(o);
     }
 
     public void notifyObservers(String msg) {
-        observers.publish(msg);
+        setChanged();
+        super.notifyObservers(msg);
     }
 
     // Getters and Setters

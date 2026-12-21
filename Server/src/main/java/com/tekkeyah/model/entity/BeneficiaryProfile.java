@@ -1,9 +1,7 @@
 package com.tekkeyah.model.entity;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -14,7 +12,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
@@ -38,9 +35,9 @@ import jakarta.persistence.Table;
  *     NotificationStrategy (the User is the Observer; nothing is duplicated
  *     in this profile).
  *
- * DONATIONS (wired on the donation-implementation branch)
- *   received: the donations directed to this beneficiary (0..*).
- *   receive(d) links both sides; the Donation owns the foreign key.
+ * WIRED LATER (types live on the Donation branch). Uncomment when merging it:
+ *   @OneToMany private List<Donation> received;     // 0..*
+ *   public void receive(Donation d)                 // received.add(d)
  * ============================================================================
  */
 @Entity
@@ -62,9 +59,6 @@ public class BeneficiaryProfile {
     @Column(name = "need")
     private List<String> needs = new ArrayList<>();
 
-    @OneToMany(mappedBy = "beneficiary")
-    private List<Donation> received = new ArrayList<>();
-
     public BeneficiaryProfile() {}
 
     public BeneficiaryProfile(User user) {
@@ -80,16 +74,6 @@ public class BeneficiaryProfile {
 
     public List<String> getNeeds() {
         return needs;
-    }
-
-    public void receive(Donation d) {
-        Objects.requireNonNull(d, "donation is required");
-        d.setBeneficiary(this);
-        received.add(d);
-    }
-
-    public List<Donation> getReceivedDonations() {
-        return Collections.unmodifiableList(received);
     }
 
     public int getBeneficiaryID() { return beneficiaryID; }
