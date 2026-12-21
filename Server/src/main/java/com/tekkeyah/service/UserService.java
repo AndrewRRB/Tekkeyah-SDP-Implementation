@@ -108,7 +108,7 @@ public class UserService {
     }
 
     /** Managed, hydrated entity for other services (e.g. to attach as an Observer). */
-    User loadUser(int id) {
+    public User loadUser(int id) {
         return find(id);
     }
 
