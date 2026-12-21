@@ -13,6 +13,14 @@ public class TicketPayment extends Payment implements Observer {
     @JoinColumn(name = "ticket_id")
     private Ticket ticket;
 
+    @ManyToOne
+    @JoinColumn(name = "event_id")
+    private Event particularEvent;
+
+    public Event getParticularEvent() { return particularEvent; }
+    public void setParticularEvent(Event event) { this.particularEvent = event; }
+
+
     public TicketPayment() {
         super();
     }
