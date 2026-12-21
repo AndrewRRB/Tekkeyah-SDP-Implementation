@@ -54,13 +54,13 @@ public class DonationService {
     private final DonorProfileRepository donorProfileRepository;
     private final PaymentRepository paymentRepository;
     private final DonationPaymentCreator paymentCreator;
-    private final UserService userService;
+    private final RealUserService userService;
 
     public DonationService(DonationRepository donationRepository,
                            DonorProfileRepository donorProfileRepository,
                            PaymentRepository paymentRepository,
                            DonationPaymentCreator paymentCreator,
-                           UserService userService) {
+                           RealUserService userService) {
         this.donationRepository = donationRepository;
         this.donorProfileRepository = donorProfileRepository;
         this.paymentRepository = paymentRepository;
@@ -74,7 +74,7 @@ public class DonationService {
         requireBody(req);
         requirePositive(req.amount(), "amount");
         PaymentMethod method = (req.paymentMethod() != null) ? req.paymentMethod() : PaymentMethod.CARD;
-        User donorUser = userService.loadUser(requireUserId(req.userId()));
+        User donorUser = userService.findUser(requireUserId(req.userId()));
 
         Payment payment = paymentCreator.createPayment();   // factory method -> DonationPayment
         payment.setAmount(req.amount());
@@ -105,7 +105,7 @@ public class DonationService {
         if (req.mealWeight() < 0) {
             throw new IllegalArgumentException("mealWeight must be >= 0");
         }
-        User donorUser = userService.loadUser(requireUserId(req.userId()));
+        User donorUser = userService.findUser(requireUserId(req.userId()));
         return record(new MealDonationCreator(req.name().trim(), req.mealWeight(), req.mealCost()),
                 donorUser, null);
     }
@@ -122,7 +122,7 @@ public class DonationService {
         if (req.estimatedValue() < 0) {
             throw new IllegalArgumentException("estimatedValue must be >= 0");
         }
-        User donorUser = userService.loadUser(requireUserId(req.userId()));
+        User donorUser = userService.findUser(requireUserId(req.userId()));
         return record(new InKindDonationCreator(items, req.estimatedValue()), donorUser, null);
     }
 
@@ -130,7 +130,7 @@ public class DonationService {
 
     @Transactional(readOnly = true)
     public List<DonationResponse> historyFor(int userId) {
-        userService.loadUser(userId); // 404 for an unknown user instead of an empty list
+        userService.findUser(userId); // 404 for an unknown user instead of an empty list
         return donationRepository.findAllByDonorUserId(userId).stream()
                 .map(d -> DonationResponse.from(d, userId, null))
                 .toList();

@@ -3,7 +3,8 @@ package com.tekkeyah.model.DTO;
 import com.tekkeyah.model.enums.NotificationChannel;
 
 /**
- * What sign-up / login return: the user's public details plus a display role.
+ * The user's public details plus a display role. Sign-up / login also fill in
+ * "token" (the login token); account endpoints leave it null.
  * Never contains the password hash.
  */
 public record AuthResponse(int id,
@@ -16,12 +17,17 @@ public record AuthResponse(int id,
                            boolean donor,
                            boolean volunteer,
                            boolean beneficiary,
-                           double totalDonated) {
+                           double totalDonated,
+                           String token) {
 
     public static AuthResponse from(UserResponse u) {
+        return from(u, null);
+    }
+
+    public static AuthResponse from(UserResponse u, String token) {
         return new AuthResponse(u.id(), u.name(), u.email(), u.phone(), u.channel(),
                 displayRole(u), u.admin(), u.donor(), u.volunteer(), u.beneficiary(),
-                u.totalDonated());
+                u.totalDonated(), token);
     }
 
     private static String displayRole(UserResponse u) {
