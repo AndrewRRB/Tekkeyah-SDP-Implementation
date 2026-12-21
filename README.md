@@ -111,6 +111,7 @@ Tekkeyah-SDP-Implementation/
 | **Strategy (Payment)** | Supports interchangeable payment methods for ticket purchases and donations. | `PaymentStrategy`, `CardPayment`, `CashPayment`. |
 | **Decorator** | Dynamically attaches additional responsibilities and permissions to volunteer roles. | `VolunteerRole` (Component), `BasicVolunteerRole` (Concrete Component), `VolunteerRoleDecorator` (Decorator), `DriverRole`, `CookRole` (Concrete Decorators). |
 | **Factory Method** | Encapsulates the instantiation and configuration of specialized event types. | `EventCreator` (Creator), `FundraiserCreator`, `OutreachCreator` (Concrete Creators), `EventCreator` (Product). |
+| **Proxy (protection)** | Checks the logged-in user's access rights before forwarding a user operation: an admin can manage everyone, anyone else only reaches their own record. | `UserService` (Subject), `RealUserService` (RealSubject), `UserServiceProxy` (Proxy). |
 | **Singleton** | Ensures a single shared instance for direct database operations. | `DatabaseConnection`. |
 
 ---
@@ -194,6 +195,28 @@ Tekkeyah-SDP-Implementation/
    * **Landing Page**: `http://localhost:5173/`
    * **Authentication Portal**: `http://localhost:5173/auth`
    * **Giving Hub**: `http://localhost:5173/giving-hub`
+
+---
+
+### Running without SQL Server (in-memory H2)
+
+No SQL Server? Skip steps 1 and 2 and use H2 instead. It is already a test dependency, so there is nothing to install and no config file to change. All data is erased when the server stops.
+
+* **Windows (PowerShell)**, in the `Server` directory:
+  ```powershell
+  $env:SPRING_DATASOURCE_URL = "jdbc:h2:mem:tekkeyah"
+  $env:SPRING_DATASOURCE_DRIVER_CLASS_NAME = "org.h2.Driver"
+  $env:SPRING_JPA_HIBERNATE_DDL_AUTO = "create-drop"
+  .\mvnw.cmd spring-boot:run "-Dspring-boot.run.useTestClasspath=true"
+  ```
+* **macOS / Linux**, in the `Server` directory:
+  ```bash
+  SPRING_DATASOURCE_URL=jdbc:h2:mem:tekkeyah SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.h2.Driver SPRING_JPA_HIBERNATE_DDL_AUTO=create-drop ./mvnw spring-boot:run -Dspring-boot.run.useTestClasspath=true
+  ```
+
+Wait for `Started TekkeyahApplication`, then start the client as in step 3. It must run on `http://localhost:5173`.
+
+If port 8080 is already taken, run `$env:SERVER_PORT = "8081"` before starting the server, and `$env:VITE_API_BASE_URL = "http://localhost:8081/api"` before `npm run dev`.
 
 ---
 

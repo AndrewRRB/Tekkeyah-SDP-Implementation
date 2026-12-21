@@ -1,0 +1,193 @@
+package com.tekkeyah.pattern.facade;
+
+import com.tekkeyah.exception.ResourceNotFoundException;
+import com.tekkeyah.model.DTO.CreateEventRequest;
+import com.tekkeyah.model.DTO.EventResponse;
+import com.tekkeyah.model.DTO.RegistrationResponse;
+import com.tekkeyah.model.entity.*;
+import com.tekkeyah.model.enums.PaymentMethod;
+import com.tekkeyah.pattern.factory.EventCreator;
+import com.tekkeyah.pattern.factory.TicketPaymentCreator;
+import com.tekkeyah.pattern.strategy.*;
+import com.tekkeyah.repository.EventRepository;
+import com.tekkeyah.repository.TicketPaymentRepository;
+import com.tekkeyah.service.RealUserService;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * PATTERN : FACADE
+ * One simple entry point to the event subsystem: factories, observers,
+ * payment strategies, users and repositories. It only coordinates; the rules
+ * stay in Event, EventRegistration and Payment.
+ */
+@Service
+@Transactional
+public class EventServiceFacade {
+
+    private final Map<String, EventCreator> eventCreators; // Spring fills this: bean name -> creator
+    private final TicketPaymentCreator paymentCreator;
+    private final EventRepository eventRepository;
+    private final TicketPaymentRepository ticketPaymentRepository;
+    private final RealUserService userService;
+
+    public EventServiceFacade(Map<String, EventCreator> eventCreators,
+                              TicketPaymentCreator paymentCreator,
+                              EventRepository eventRepository,
+                              TicketPaymentRepository ticketPaymentRepository,
+                              RealUserService userService) {
+        this.eventCreators = eventCreators;
+        this.paymentCreator = paymentCreator;
+        this.eventRepository = eventRepository;
+        this.ticketPaymentRepository = ticketPaymentRepository;
+        this.userService = userService;
+    }
+
+    /** Factory Method: pick the creator, run its template, fill in the details. */
+    public EventResponse scheduleEvent(CreateEventRequest req) {
+        if (req.title() == null || req.title().isBlank()) {
+            throw new IllegalArgumentException("title must not be blank");
+        }
+        if (req.capacity() <= 0 || req.ticketPrice() < 0) {
+            throw new IllegalArgumentException("capacity must be positive and ticketPrice not negative");
+        }
+        Event event = creatorFor(req.type()).scheduleEvent();
+        event.setTitle(req.title().trim());
+        event.setDescription(req.description());
+        event.setStartDateTime(req.startDateTime());
+        event.setEndDateTime(req.endDateTime());
+        event.setCapacity(req.capacity());
+        event.setTicketPrice(req.ticketPrice());
+        if (event instanceof Fundraiser f) {
+            f.setFundTarget(req.fundTarget());
+        } else if (event instanceof Outreach o) {
+            o.setTargetCommunity(req.targetCommunity());
+        } else if (event instanceof Workshop w) {
+            w.setTopic(req.topic());
+            w.setInstructor(req.instructor());
+        }
+        return EventResponse.from(event); // managed entity: changes are saved at commit
+    }
+
+    /** Seat check -> registration -> ticket -> payment, all in one transaction. */
+    public RegistrationResponse registerForEvent(int eventId, int userId, PaymentMethod method) {
+        Event event = findEvent(eventId);
+        User user = userService.findUser(userId);
+
+        EventRegistration registration = event.register(user);
+        if (event.getTicketPrice() > 0) {
+            payForTicket(registration, method);
+        }
+        eventRepository.flush(); // so the new registration id is available
+        return RegistrationResponse.from(registration);
+    }
+
+    public void cancelRegistration(int eventId, int userId) {
+        EventRegistration registration = findRegistration(findEvent(eventId), userId);
+        if (registration.getTicket() != null) {
+            ticketPaymentRepository
+                    .findByTicketAndStatus(registration.getTicket(), PaymentStatus.COMPLETED)
+                    .ifPresent(p -> restore(p).refund());
+        }
+        registration.cancel();
+    }
+
+    /** Observer: attendees are notified; on CANCELLED each TicketPayment refunds itself. */
+    public EventResponse changeStatus(int eventId, EventStatus newStatus) {
+        if (newStatus == null) {
+            throw new IllegalArgumentException("status is required");
+        }
+        Event event = findEvent(eventId);
+        if (event.getStatus() == EventStatus.CANCELLED || event.getStatus() == EventStatus.COMPLETED) {
+            throw new IllegalStateException("event is already " + event.getStatus());
+        }
+        attachAttendees(event);
+        ticketPaymentRepository.findByParticularEventAndStatus(event, PaymentStatus.COMPLETED)
+                .forEach(p -> event.attach(restore(p)));
+        event.changeStatus(newStatus);
+        return EventResponse.from(event);
+    }
+
+    public void sendReminders(int eventId) {
+        Event event = findEvent(eventId);
+        attachAttendees(event);
+        event.sendReminders();
+    }
+
+    public RegistrationResponse recordAttendance(int eventId, int userId) {
+        EventRegistration registration = findRegistration(findEvent(eventId), userId);
+        registration.markAttended();
+        return RegistrationResponse.from(registration);
+    }
+
+    @Transactional(readOnly = true)
+    public EventResponse getEvent(int eventId) {
+        return EventResponse.from(findEvent(eventId));
+    }
+
+    @Transactional(readOnly = true)
+    public List<EventResponse> getAllEvents() {
+        return eventRepository.findAll().stream().map(EventResponse::from).toList();
+    }
+
+    // ---------------- helpers: the complexity the facade hides ----------------
+
+    private void payForTicket(EventRegistration registration, PaymentMethod method) {
+        if (method == null) {
+            throw new IllegalArgumentException("paymentMethod is required for a ticketed event");
+        }
+        TicketPayment payment = (TicketPayment) paymentCreator.createPayment();
+        payment.setTicket(registration.issueTicket()); // also copies the price into amount
+        payment.setParticularEvent(registration.getEvent());
+        payment.setPaymentMethod(method);
+        payment.setMethod(strategyFor(method));
+        payment.attach(registration.getAttendee());
+        if (!payment.process()) {
+            throw new IllegalArgumentException("payment was not completed");
+        }
+        ticketPaymentRepository.save(payment);
+    }
+
+    /** Observers are not stored in the database, so attach them again after loading. */
+    private void attachAttendees(Event event) {
+        event.getAttendees().forEach(u -> event.attach(userService.findUser(u.getUserID())));
+    }
+
+    /** The strategy is @Transient, so rebuild it before a loaded payment can refund. */
+    private TicketPayment restore(TicketPayment payment) {
+        payment.setMethod(strategyFor(payment.getPaymentMethod()));
+        return payment;
+    }
+
+    private PaymentStrategy strategyFor(PaymentMethod method) {
+        return switch (method) {
+            case CARD -> new CardPayment();
+            case CASH -> new CashPayment();
+            case CHECK -> new CheckPayment();
+        };
+    }
+
+    private EventCreator creatorFor(String type) {
+        EventCreator creator = (type == null) ? null : eventCreators.get(type.toLowerCase() + "Creator");
+        if (creator == null) {
+            throw new IllegalArgumentException("unknown event type: " + type);
+        }
+        return creator;
+    }
+
+    private Event findEvent(int id) {
+        return eventRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("event " + id + " not found"));
+    }
+
+    private EventRegistration findRegistration(Event event, int userId) {
+        return event.getRegistrations().stream()
+                .filter(r -> r.getAttendee().getUserID() == userId)
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "user " + userId + " is not registered for event " + event.getEventID()));
+    }
+}

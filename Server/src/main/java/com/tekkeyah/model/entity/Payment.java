@@ -4,6 +4,7 @@ import com.tekkeyah.pattern.strategy.PaymentStrategy;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.Observer;
+import com.tekkeyah.model.enums.PaymentMethod;
 
 import com.tekkeyah.pattern.observer.ObservableSupport;
 
@@ -34,6 +35,14 @@ public abstract class Payment {
 
     @Transient
     protected PaymentStrategy method;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_method")
+    protected PaymentMethod paymentMethod;
+
+    public PaymentMethod getPaymentMethod() { return paymentMethod; }
+    public void setPaymentMethod(PaymentMethod m) { this.paymentMethod = m; }
+
 
     public Payment() {
         this.timestamp = LocalDateTime.now();
