@@ -2,9 +2,10 @@ import { apiClient } from './api';
 
 /**
  * Every call hits the Spring backend; nothing is faked on failure.
- * Responses are DonationResponse objects:
- * { donationId, type, amount, description, items, mealWeight, transactionRef,
- *   paymentMethod, receiptId, receiptNumber, issuedAt, userId }
+ * Responses are the server's DonationResponse objects:
+ * { donationId, receiptNumber, donationType, amount, description,
+ *   paymentMethod, status, beneficiary, timestamp }
+ * The server calls the donor "donorId"; the pages keep passing userId.
  */
 export const donationService = {
   /**
@@ -12,24 +13,24 @@ export const donationService = {
    * card (CARD only): { holderName, number, expiryMonth, expiryYear, cvv }.
    * The server keeps only the brand + last four digits.
    */
-  submitMonetaryDonation({ userId, amount, paymentMethod, card }) {
+  submitMonetaryDonation({ userId, amount, paymentMethod, card, beneficiaryId = null }) {
     return apiClient('/donations/monetary', {
       method: 'POST',
-      body: { userId, amount, paymentMethod, card: paymentMethod === 'CARD' ? card : null },
+      body: { donorId: userId, amount, paymentMethod, card: paymentMethod === 'CARD' ? card : null, beneficiaryId },
     });
   },
 
-  submitMealDonation({ userId, name, mealWeight = 0, mealCost }) {
+  submitMealDonation({ userId, name, mealWeight, mealCost, beneficiaryId = null }) {
     return apiClient('/donations/meal', {
       method: 'POST',
-      body: { userId, name, mealWeight, mealCost },
+      body: { donorId: userId, mealName: name, mealWeight, mealCost, beneficiaryId },
     });
   },
 
-  submitInKindDonation({ userId, items, estimatedValue }) {
+  submitInKindDonation({ userId, items, estimatedValue, beneficiaryId = null }) {
     return apiClient('/donations/in-kind', {
       method: 'POST',
-      body: { userId, items, estimatedValue },
+      body: { donorId: userId, items, estimatedValue, beneficiaryId },
     });
   },
 
@@ -37,6 +38,32 @@ export const donationService = {
    * All donations of one user, newest first.
    */
   getDonationHistory(userId) {
-    return apiClient(`/donations?userId=${encodeURIComponent(userId)}`);
+    return apiClient(`/donations/history?donorId=${encodeURIComponent(userId)}`);
+  },
+
+  /**
+   * Beneficiaries a gift can be directed to: [{ userId, name }].
+   * Sending no beneficiaryId means the general fund.
+   */
+  getBeneficiaries() {
+    return apiClient('/donations/beneficiaries');
+  },
+
+  /**
+   * The receipt of one donation as plain text (rendered by the server).
+   */
+  getReceiptDocument(donationId) {
+    return apiClient(`/donations/${encodeURIComponent(donationId)}/receipt`, { responseType: 'text' });
+  },
+
+  /**
+   * Issue the yearly tax document.
+   * Returns { documentId, year, receiptCount, totalDeductible, issuedAt, document }.
+   */
+  generateTaxDocument(userId, year) {
+    return apiClient('/donations/tax-documents', {
+      method: 'POST',
+      body: { donorId: userId, year },
+    });
   },
 };

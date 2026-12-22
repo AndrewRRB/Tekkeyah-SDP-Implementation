@@ -9,13 +9,19 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Observable;
 import java.util.Observer;
+
+import com.tekkeyah.pattern.observer.ObservableSupport;
 
 @Entity
 @Inheritance(strategy = InheritanceType.JOINED)
 @SuppressWarnings("deprecation")
-public abstract class Event extends Observable {
+public abstract class Event {
+
+    // OBSERVER: the subject bookkeeping is held, not inherited. Extending
+    // java.util.Observable made Spring Data fail at startup (see ObservableSupport).
+    @Transient
+    private final transient ObservableSupport observers = new ObservableSupport(this);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -112,16 +118,15 @@ public abstract class Event extends Observable {
 
     // Java's built-in Observer
     public void attach(Observer o) {
-        this.addObserver(o);
+        observers.addObserver(o);
     }
 
     public void detach(Observer o) {
-        this.deleteObserver(o);
+        observers.deleteObserver(o);
     }
 
-    public void notifyObservers(String msg) {
-        setChanged();
-        super.notifyObservers(msg);
+    public void notifyObservers(Object msg) {
+        observers.publish(msg);
     }
 
     // Setters and Getters

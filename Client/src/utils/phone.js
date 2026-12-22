@@ -9,7 +9,7 @@ const nationalDigits = (number) => {
   return digits.startsWith('0') ? digits.slice(1) : digits;
 };
 
-/** Error message for the field, or null when the number is valid. Mirrors the server rule. */
+/** Error message for the field, or null when the number is valid. */
 export const validatePhone = ({ dialCode, number }) => {
   const country = findCountry(dialCode);
   if (!number.trim()) return 'Phone number is required.';

@@ -11,10 +11,10 @@ import EventDetailsPage from './pages/EventDetailsPage';
 import AdminEventsPage from './pages/AdminEventsPage';
 import { authService } from './services/authService';
 
-// Only sessions returned by the backend (numeric user id) are valid.
+// Only sessions returned by the backend (numeric user id) with a login token are valid.
 const loadSession = () => {
   const existing = authService.getCurrentUser();
-  if (existing && Number.isInteger(existing.id)) return existing;
+  if (existing && Number.isInteger(existing.id) && authService.isSignedIn()) return existing;
   if (existing) authService.logout();
   return null;
 };

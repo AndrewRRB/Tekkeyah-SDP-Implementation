@@ -22,6 +22,8 @@ import java.util.Map;
  *   - ResourceNotFoundException      -> 404
  *   - DuplicateResourceException     -> 409
  *   - InvalidCredentialsException    -> 401 (AuthService.login)
+ *   - UnauthorizedException          -> 401 (no / unknown login token)
+ *   - AccessDeniedException          -> 403 (UserServiceProxy refused the caller)
  *   - HttpMessageNotReadableException -> 400 (bad JSON / unknown enum value)
  *   - DataIntegrityViolationException -> 409 (a DB constraint refused the change)
  *   - IllegalArgumentException       -> 400 (bad input; thrown by UserService
@@ -50,6 +52,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ForbiddenException.class)
     public ResponseEntity<Map<String, String>> forbidden(ForbiddenException e) {
+    @ExceptionHandler(UnauthorizedException.class)
+    public ResponseEntity<Map<String, String>> unauthorized(UnauthorizedException e) {
+        return body(HttpStatus.UNAUTHORIZED, e.getMessage());
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String, String>> accessDenied(AccessDeniedException e) {
         return body(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
@@ -71,6 +80,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<Map<String, String>> illegalState(IllegalStateException e){
         return body(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    @ExceptionHandler(PaymentFailedException.class)
+    public ResponseEntity<Map<String, String>> paymentFailed(PaymentFailedException e) {
+        return body(HttpStatus.PAYMENT_REQUIRED, e.getMessage());
     }
 
     private ResponseEntity<Map<String, String>> body(HttpStatus status, String message) {

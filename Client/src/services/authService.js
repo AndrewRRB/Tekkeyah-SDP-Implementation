@@ -1,18 +1,16 @@
 import { apiClient } from './api';
-
-const SESSION_STORAGE_KEY = 'tekkeyah_user_session';
+import { SESSION_STORAGE_KEY, tokenStore } from './tokenStore';
 
 export const authService = {
   /**
    * Log in with email + password. Throws with the server's message on failure.
    */
   async login({ email, password }) {
-    const user = await apiClient('/auth/login', {
+    const response = await apiClient('/auth/login', {
       method: 'POST',
       body: { email, password },
     });
-    this.setSession(user);
-    return user;
+    return this.startSession(response);
   },
 
   /**
@@ -22,12 +20,22 @@ export const authService = {
    * countryCode: '+20', phone: national number as typed
    */
   async register({ fullName, email, password, countryCode, phone, channel, role = 'DONOR' }) {
-    const user = await apiClient('/auth/signup', {
+    const response = await apiClient('/auth/signup', {
       method: 'POST',
       body: { fullName, email, password, countryCode, phone, channel, role },
     });
+    return this.startSession(response);
+  },
+
+  /** Splits the login response: the token goes to tokenStore, the user becomes the session. */
+  startSession({ token, ...user }) {
+    tokenStore.set(token);
     this.setSession(user);
     return user;
+  },
+
+  isSignedIn() {
+    return Boolean(tokenStore.get());
   },
 
   /**
@@ -44,13 +52,15 @@ export const authService = {
 
   setSession(user) {
     try {
-      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(user));
+      // The token never goes into the session (account responses carry token: null)
+      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ ...user, token: undefined }));
     } catch {
       // Storage unavailable
     }
   },
 
   logout() {
+    tokenStore.clear();
     try {
       localStorage.removeItem(SESSION_STORAGE_KEY);
     } catch {
