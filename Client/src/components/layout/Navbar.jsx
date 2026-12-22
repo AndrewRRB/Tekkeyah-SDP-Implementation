@@ -55,6 +55,16 @@ export default function Navbar({ user }) {
           >
             Giving Hub
           </NavLink>
+          {user?.admin && (
+            <NavLink
+              to="/admin/lookups"
+              className={() =>
+                `tk-navbar__link ${location.pathname.startsWith('/admin') ? 'tk-navbar__link--active' : ''}`
+              }
+            >
+              Admin
+            </NavLink>
+          )}
         </nav>
 
         {/* Right Actions */}

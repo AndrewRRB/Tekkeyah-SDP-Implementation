@@ -5,6 +5,7 @@ import AuthPage from './pages/AuthPage';
 import GivingHubPage from './pages/GivingHubPage';
 import NotFoundPage from './pages/NotFoundPage';
 import AccountSettingsPage from './pages/AccountSettingsPage';
+import AdminPage from './pages/AdminPage';
 import { authService } from './services/authService';
 
 // Only sessions returned by the backend (numeric user id) with a login token are valid.
@@ -51,6 +52,11 @@ export default function App() {
               <Navigate to="/auth" replace />
             )
           }
+        />
+        <Route path="/admin" element={<Navigate to="/admin/lookups" replace />} />
+        <Route
+          path="/admin/:section"
+          element={user?.admin ? <AdminPage user={user} /> : <Navigate to={user ? '/' : '/auth'} replace />}
         />
         <Route path="/login" element={<Navigate to="/auth" replace />} />
         <Route path="/signup" element={<Navigate to="/auth" replace />} />
