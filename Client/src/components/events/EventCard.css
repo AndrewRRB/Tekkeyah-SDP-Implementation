@@ -1,0 +1,55 @@
+.tk-event-card-link {
+  display: block;
+  border-radius: var(--tk-radius-lg);
+}
+
+.tk-event-card-link:focus-visible {
+  outline: 3px solid var(--tk-green-500);
+  outline-offset: 2px;
+}
+
+.tk-event-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.tk-event-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.85rem;
+}
+
+.tk-event-card__title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.tk-event-card__desc {
+  display: -webkit-box;
+  margin-top: 0.4rem;
+  overflow: hidden;
+  font-size: 0.9rem;
+  color: var(--tk-text-muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.tk-event-card__facts {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: auto;
+  padding-top: 1.1rem;
+  list-style: none;
+  font-size: 0.88rem;
+  color: var(--tk-text-secondary);
+}
+
+.tk-event-card__facts li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}

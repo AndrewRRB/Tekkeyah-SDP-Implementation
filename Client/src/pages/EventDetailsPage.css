@@ -1,0 +1,85 @@
+.tk-event-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.tk-event-details__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.9rem;
+}
+
+.tk-event-details__info .tk-events-title {
+  overflow-wrap: anywhere;
+}
+
+.tk-event-details__desc {
+  max-width: 65ch;
+  margin-top: 0.75rem;
+  color: var(--tk-text-secondary);
+}
+
+.tk-event-details__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem 1.5rem;
+  margin-top: 1.75rem;
+}
+
+.tk-event-details__facts dt {
+  font-size: 0.82rem;
+  color: var(--tk-text-muted);
+}
+
+.tk-event-details__facts dd {
+  font-weight: 600;
+}
+
+.tk-event-details__funds {
+  margin-top: 1.75rem;
+}
+
+.tk-event-details__track {
+  height: 8px;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  border-radius: var(--tk-radius-full);
+  background-color: var(--tk-green-100);
+}
+
+.tk-event-details__fill {
+  height: 100%;
+  background-color: var(--tk-green-600);
+}
+
+.tk-event-details__price {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.tk-event-details__seats {
+  margin-bottom: 1.25rem;
+  color: var(--tk-text-muted);
+}
+
+.tk-event-details__mine {
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+.tk-event-details__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+@media (max-width: 820px) {
+  .tk-event-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,54 @@
+.tk-admin-events {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.tk-admin-events__empty {
+  padding: 0.75rem;
+  font-size: 0.9rem;
+  color: var(--tk-text-muted);
+}
+
+.tk-admin-events__list {
+  display: grid;
+  gap: 0.25rem;
+  list-style: none;
+}
+
+.tk-admin-events__item {
+  display: grid;
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  border-radius: var(--tk-radius-md);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--tk-text-primary);
+}
+
+.tk-admin-events__item span {
+  font-size: 0.82rem;
+  color: var(--tk-text-muted);
+}
+
+.tk-admin-events__item:hover {
+  background-color: var(--tk-surface-inset);
+}
+
+.tk-admin-events__item--active,
+.tk-admin-events__item--active:hover {
+  background-color: var(--tk-green-100);
+}
+
+.tk-admin-events__form-title {
+  margin-bottom: 1rem;
+  font-size: 1.25rem;
+}
+
+@media (max-width: 820px) {
+  .tk-admin-events {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,43 @@
+.tk-event-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.tk-event-form label {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  min-width: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--tk-text-secondary);
+}
+
+.tk-event-form input,
+.tk-event-form select,
+.tk-event-form textarea {
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border: 1.5px solid var(--tk-border-light);
+  border-radius: var(--tk-radius-md);
+  background-color: var(--tk-surface-card);
+  color: var(--tk-text-primary);
+  resize: vertical;
+}
+
+.tk-event-form input:focus-visible,
+.tk-event-form select:focus-visible,
+.tk-event-form textarea:focus-visible {
+  outline: 3px solid var(--tk-green-200);
+  border-color: var(--tk-green-600);
+}
+
+.tk-event-form__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 1rem;
+}
+
+.tk-event-form .tk-events-message {
+  margin-bottom: 0;
+}
