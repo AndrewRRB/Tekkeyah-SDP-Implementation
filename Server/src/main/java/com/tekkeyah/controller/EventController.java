@@ -7,7 +7,7 @@ import com.tekkeyah.model.DTO.MyEventResponse;
 import com.tekkeyah.model.DTO.RegisterRequest;
 import com.tekkeyah.model.DTO.RegistrationResponse;
 import com.tekkeyah.pattern.facade.EventServiceFacade;
-import com.tekkeyah.service.UserService;
+import com.tekkeyah.service.RealUserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -22,9 +22,9 @@ public class EventController {
     private static final String USER_ID = "X-User-Id";
 
     private final EventServiceFacade events;
-    private final UserService users; // only for the admin check
+    private final RealUserService users; // only for the admin check
 
-    public EventController(EventServiceFacade events, UserService users) {
+    public EventController(EventServiceFacade events, RealUserService users) {
         this.events = events;
         this.users = users;
     }
@@ -107,6 +107,6 @@ public class EventController {
                                               @RequestHeader(value = USER_ID, required = false) Integer callerId) {
         users.requireAdmin(callerId);
         events.sendReminders(id);
-        return ResponseEntity.accepted().build();
+        return ResponseEntity.noContent().build();
     }
 }

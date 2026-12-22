@@ -1,8 +1,10 @@
 package com.tekkeyah.service;
 
 import com.tekkeyah.exception.DuplicateResourceException;
+import com.tekkeyah.exception.ForbiddenException;
 import com.tekkeyah.exception.ResourceNotFoundException;
 import com.tekkeyah.model.DTO.UserResponse;
+import com.tekkeyah.model.entity.Admin;
 import com.tekkeyah.model.entity.User;
 import com.tekkeyah.model.enums.AccountRole;
 import com.tekkeyah.model.enums.NotificationChannel;
@@ -309,5 +311,13 @@ public class RealUserService implements UserService {
             case WHATSAPP -> whatsApp;
             case SOCIAL_MEDIA -> socialMedia;
         };
+    }
+
+    /** Stops the request with a 403 unless this account is an Admin. Used by EventController. */
+    @Transactional(readOnly = true)
+    public void requireAdmin(Integer id) {
+        if (id == null || !(repository.findById(id).orElse(null) instanceof Admin)) {
+            throw new ForbiddenException("only admins can manage events");
+        }
     }
 }
