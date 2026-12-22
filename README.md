@@ -112,7 +112,8 @@ Tekkeyah-SDP-Implementation/
 | **Decorator** | Dynamically attaches additional responsibilities and permissions to volunteer roles. | `VolunteerRole` (Component), `BasicVolunteerRole` (Concrete Component), `VolunteerRoleDecorator` (Decorator), `DriverRole`, `CookRole` (Concrete Decorators). |
 | **Factory Method** | Encapsulates the instantiation and configuration of specialized event types. | `EventCreator` (Creator), `FundraiserCreator`, `OutreachCreator` (Concrete Creators), `EventCreator` (Product). |
 | **Proxy (protection)** | Checks the logged-in user's access rights before forwarding a user operation: an admin can manage everyone, anyone else only reaches their own record. | `UserService` (Subject), `RealUserService` (RealSubject), `UserServiceProxy` (Proxy). |
-| **Singleton** | Ensures a single shared instance for direct database operations. | `DatabaseConnection`. |
+| **Command** | Stores each admin action as an object, so the admin can undo and redo it several levels deep. | `AdminCommand` (Command), `AddLookupCommand`, `UpdateLookupCommand`, `DeactivateLookupCommand`, `ActivateLookupCommand`, `DeleteLookupCommand`, `VerifyBeneficiaryCommand` (Concrete Commands), `AdminControlPanel` with `CommandHistory` (Invoker), `Admin` (Client), `LookupTableService` (Receiver). |
+| **Singleton** | Owns the one connection pool that every repository uses. | `DatabaseConnection`, handed to Spring by `DatabaseConfig`. |
 
 ---
 
@@ -151,8 +152,11 @@ Tekkeyah-SDP-Implementation/
    ```properties
    TEKKEYAH_DB_USERNAME=sa
    TEKKEYAH_DB_PASSWORD=your-own-password
+   TEKKEYAH_ADMIN_EMAIL=the-first-admin@example.com
+   TEKKEYAH_ADMIN_PASSWORD=a-password-for-that-admin
    ```
-   `Server/src/main/resources/application.properties` reads those two values:
+   Sign-up never creates admins, so the last two create the first one on startup.
+   `Server/src/main/resources/application.properties` reads the database login:
    ```properties
    server.port=8080
 
@@ -200,6 +204,7 @@ Tekkeyah-SDP-Implementation/
    * **Landing Page**: `http://localhost:5173/`
    * **Authentication Portal**: `http://localhost:5173/auth`
    * **Giving Hub**: `http://localhost:5173/giving-hub`
+   * **Admin control panel** (admins only): `http://localhost:5173/admin`
 
 ---
 
