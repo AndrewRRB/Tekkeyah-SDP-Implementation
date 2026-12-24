@@ -32,6 +32,9 @@
 }
 
 .tk-donate-pathway-card {
+  width: 100%;
+  text-align: left;
+  white-space: normal;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -46,6 +49,11 @@
 
 .tk-donate-pathway-card:hover {
   border-color: var(--tk-green-400);
+}
+
+.tk-donate-pathway-card:focus-visible {
+  outline: 2px solid var(--tk-green-700);
+  outline-offset: 2px;
 }
 
 .tk-donate-pathway-card--active {
@@ -200,7 +208,7 @@
 /* Payments */
 .tk-donate-payments {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 1rem;
 }
 

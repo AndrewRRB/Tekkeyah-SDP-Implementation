@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import GivingHeader from '../components/giving/GivingHeader';
 import ContributionWidget from '../components/giving/ContributionWidget';
@@ -33,6 +34,7 @@ const toReceiptRow = (donation) => ({
 });
 
 export default function GivingHubPage({ user }) {
+  const { amount, fundraiserId } = useLocation().state ?? {}; // from the landing page or an event
   const [activeTab, setActiveTab] = useState('DONATE'); // 'DONATE' | 'HISTORY'
   const [receiptsList, setReceiptsList] = useState([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
@@ -126,7 +128,12 @@ export default function GivingHubPage({ user }) {
           {/* Tab 1: Full-width clean donation form */}
           {activeTab === 'DONATE' && (
             <div className="tk-giving-hub-content tk-giving-hub-content--fade">
-              <ContributionWidget userId={user.id} onReceiptGenerated={handleReceiptGenerated} />
+              <ContributionWidget
+                userId={user.id}
+                onReceiptGenerated={handleReceiptGenerated}
+                initialAmount={amount}
+                initialFundraiserId={fundraiserId}
+              />
             </div>
           )}
 

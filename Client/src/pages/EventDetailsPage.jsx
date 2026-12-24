@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, HandHeart } from 'lucide-react';
 import Badge from '../components/common/Badge';
 import Button from '../components/common/Button';
 import Card from '../components/common/Card';
@@ -162,6 +162,15 @@ function EventDetails({ id, user }) {
               <div className="tk-event-details__fill" style={{ width: `${progress}%` }} />
             </div>
           </div>
+        )}
+        {event.type === 'Fundraiser' && (isOpen || event.status === 'ONGOING') && (
+          <Button
+            variant="outline"
+            iconLeft={<HandHeart size={17} />}
+            onClick={() => navigate('/giving-hub', { state: { fundraiserId: event.id } })}
+          >
+            Donate to this fundraiser
+          </Button>
         )}
       </Card>
 

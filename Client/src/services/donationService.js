@@ -11,11 +11,12 @@ export const donationService = {
   /**
    * paymentMethod: 'CARD' | 'CASH' | 'CHECK'
    * card (CARD only): { cardToken, cardLastFour } from tokenizeCard(), never the number.
+   * fundraiserId: event id of an open fundraiser; the amount counts towards its target.
    */
-  submitMonetaryDonation({ userId, amount, paymentMethod, card = null, beneficiaryId = null }) {
+  submitMonetaryDonation({ userId, amount, paymentMethod, card = null, beneficiaryId = null, fundraiserId = null }) {
     return apiClient('/donations/monetary', {
       method: 'POST',
-      body: { donorId: userId, amount, paymentMethod, ...card, beneficiaryId },
+      body: { donorId: userId, amount, paymentMethod, ...card, beneficiaryId, fundraiserId },
     });
   },
 
@@ -41,7 +42,7 @@ export const donationService = {
   },
 
   /**
-   * Beneficiaries a gift can be directed to: [{ userId, name }].
+   * Verified beneficiaries a gift can be directed to: [{ userId, name }].
    * Sending no beneficiaryId means the general fund.
    */
   getBeneficiaries() {

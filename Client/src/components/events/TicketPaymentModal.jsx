@@ -1,24 +1,25 @@
 import { useState } from 'react';
-import { Banknote, CreditCard, Landmark } from 'lucide-react';
 import Button from '../common/Button';
 import Modal from '../common/Modal';
 import CardDetailsFields from '../giving/CardDetailsFields';
+import { PAYMENT_METHODS } from '../../data/paymentMethods';
+import { pickOption, useLookupOptions } from '../../hooks/useLookupOptions';
 import { tokenizeCard, validateCard } from '../../utils/card';
 import { formatMoney } from '../../utils/event';
 import './TicketPaymentModal.css';
 
-// Each option selects one PaymentStrategy on the server
-const METHODS = [
-  { id: 'CARD', label: 'Card', icon: CreditCard, note: null },
-  { id: 'CASH', label: 'Cash', icon: Banknote, note: 'Bring the exact amount to the event desk.' },
-  { id: 'CHECK', label: 'Check', icon: Landmark, note: 'Hand your check to the event desk.' },
-];
+const NOTES = {
+  CASH: 'Bring the exact amount to the event desk.',
+  CHECK: 'Hand your check to the event desk.',
+};
 
 const EMPTY_CARD = { brand: 'VISA', holderName: '', number: '', expiry: '', cvv: '' };
 
 /** Rendered only while open, so the card fields start empty every time. */
 export default function TicketPaymentModal({ event, onClose, onPay }) {
-  const [method, setMethod] = useState('CARD');
+  const methods = useLookupOptions('PAYMENT_METHOD', PAYMENT_METHODS);
+  const [chosenMethod, setMethod] = useState('CARD');
+  const method = pickOption(methods, chosenMethod)?.value; // undefined when the admin switched all of them off
   const [card, setCard] = useState(EMPTY_CARD);
   const [cardErrors, setCardErrors] = useState({});
   const [error, setError] = useState(null);
@@ -41,14 +42,12 @@ export default function TicketPaymentModal({ event, onClose, onPay }) {
     }
   };
 
-  const note = METHODS.find((m) => m.id === method).note;
-
   return (
     <Modal isOpen onClose={onClose} title="Pay for your ticket" subtitle={event.title}>
       <form onSubmit={handleSubmit} noValidate>
         <fieldset className="tk-ticket-pay__methods">
           <legend className="tk-ticket-pay__legend">Payment method</legend>
-          {METHODS.map(({ id, label, icon: Icon }) => (
+          {methods.map(({ value: id, name, icon: Icon }) => (
             <label
               key={id}
               className={`tk-ticket-pay__method ${method === id ? 'tk-ticket-pay__method--active' : ''}`}
@@ -61,7 +60,7 @@ export default function TicketPaymentModal({ event, onClose, onPay }) {
                 onChange={() => setMethod(id)}
               />
               <Icon size={18} aria-hidden="true" />
-              {label}
+              {name}
             </label>
           ))}
         </fieldset>
@@ -76,7 +75,7 @@ export default function TicketPaymentModal({ event, onClose, onPay }) {
             }}
           />
         ) : (
-          <p className="tk-ticket-pay__note">{note}</p>
+          <p className="tk-ticket-pay__note">{NOTES[method] ?? 'No payment method is available right now.'}</p>
         )}
 
         {error && (
@@ -85,7 +84,7 @@ export default function TicketPaymentModal({ event, onClose, onPay }) {
           </p>
         )}
 
-        <Button type="submit" size="lg" fullWidth isLoading={isPaying} className="tk-ticket-pay__submit">
+        <Button type="submit" size="lg" fullWidth isLoading={isPaying} disabled={!method} className="tk-ticket-pay__submit">
           {method === 'CARD' ? `Pay ${formatMoney(event.ticketPrice)}` : 'Reserve my seat'}
         </Button>
       </form>

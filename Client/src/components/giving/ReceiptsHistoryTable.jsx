@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RotateCw, Download, ExternalLink, Heart } from 'lucide-react';
+import { RotateCw, Download, Heart } from 'lucide-react';
 import Card from '../common/Card';
 import Badge from '../common/Badge';
 import Button from '../common/Button';
@@ -156,15 +156,6 @@ export default function ReceiptsHistoryTable({ receipts = [], isLoading = false,
         <span className="tk-history-card__footer-note">
           Showing {filteredReceipts.length} verified records
         </span>
-
-        <button
-          type="button"
-          className="tk-history-card__lifetime-link"
-          onClick={() => alert('Generating full lifetime statement PDF')}
-        >
-          <span>Download Lifetime Statement (PDF)</span>
-          <ExternalLink size={13} />
-        </button>
       </div>
     </Card>
   );
