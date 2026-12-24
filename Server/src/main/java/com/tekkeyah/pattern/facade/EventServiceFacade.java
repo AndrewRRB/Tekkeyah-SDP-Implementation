@@ -7,6 +7,7 @@ import com.tekkeyah.model.DTO.MyEventResponse;
 import com.tekkeyah.model.DTO.RegistrationResponse;
 import com.tekkeyah.model.entity.*;
 import com.tekkeyah.model.enums.PaymentMethod;
+import com.tekkeyah.pattern.adapter.PaymentGateway;
 import com.tekkeyah.pattern.factory.EventCreator;
 import com.tekkeyah.pattern.factory.TicketPaymentCreator;
 import com.tekkeyah.pattern.strategy.*;
@@ -35,17 +36,20 @@ public class EventServiceFacade {
     private final EventRepository eventRepository;
     private final TicketPaymentRepository ticketPaymentRepository;
     private final RealUserService userService;
+    private final PaymentGateway gateway;
 
     public EventServiceFacade(Map<String, EventCreator> eventCreators,
                               TicketPaymentCreator paymentCreator,
                               EventRepository eventRepository,
                               TicketPaymentRepository ticketPaymentRepository,
-                              RealUserService userService) {
+                              RealUserService userService,
+                              PaymentGateway gateway) {
         this.eventCreators = eventCreators;
         this.paymentCreator = paymentCreator;
         this.eventRepository = eventRepository;
         this.ticketPaymentRepository = ticketPaymentRepository;
         this.userService = userService;
+        this.gateway = gateway;
     }
 
     /** Factory Method: pick the creator, run its template, fill in the details. */
@@ -174,7 +178,7 @@ public class EventServiceFacade {
         payment.setTicket(registration.issueTicket()); // also copies the price into amount
         payment.setParticularEvent(registration.getEvent());
         payment.setPaymentMethod(method);
-        payment.setMethod(strategyFor(method));
+        payment.setMethod(strategyFor(payment));
         payment.attach(registration.getAttendee());
         if (!payment.process()) {
             throw new IllegalArgumentException("payment was not completed");
@@ -189,13 +193,17 @@ public class EventServiceFacade {
 
     /** The strategy is @Transient, so rebuild it before a loaded payment can refund. */
     private TicketPayment restore(TicketPayment payment) {
-        payment.setMethod(strategyFor(payment.getPaymentMethod()));
+        payment.setMethod(strategyFor(payment));
         return payment;
     }
 
-    private PaymentStrategy strategyFor(PaymentMethod method) {
-        return switch (method) {
-            case CARD -> new CardPayment();
+    private PaymentStrategy strategyFor(Payment payment) {
+        return switch (payment.getPaymentMethod()) {
+            case CARD -> {
+                CardPayment card = new CardPayment(gateway);
+                card.setTransactionRef(payment.getTransactionRef()); // null until it is paid
+                yield card;
+            }
             case CASH -> new CashPayment();
             case CHECK -> new CheckPayment();
         };

@@ -18,9 +18,12 @@ import com.tekkeyah.model.entity.TaxDocument;
 import com.tekkeyah.model.entity.User;
 import com.tekkeyah.model.enums.DonationType;
 import com.tekkeyah.model.enums.PaymentMethod;
+import com.tekkeyah.pattern.adapter.PaymentGateway;
 import com.tekkeyah.pattern.factory.DonationCreator;
 import com.tekkeyah.pattern.factory.DonationPaymentCreator;
 import com.tekkeyah.pattern.factory.PaymentCreator;
+import com.tekkeyah.pattern.strategy.CardPayment;
+import com.tekkeyah.pattern.strategy.PaymentStrategy;
 import com.tekkeyah.repository.DonationRepository;
 import com.tekkeyah.repository.DonorProfileRepository;
 import com.tekkeyah.repository.TaxDocumentRepository;
@@ -73,17 +76,20 @@ public class DonationServiceFacade {
     private final DonationRepository donations;
     private final TaxDocumentRepository taxDocuments;
     private final PaymentCreator donationCheckout;
+    private final PaymentGateway gateway;
 
     public DonationServiceFacade(UserService users,
                                  DonorProfileRepository donors,
                                  DonationRepository donations,
                                  TaxDocumentRepository taxDocuments,
-                                 DonationPaymentCreator donationCheckout) {
+                                 DonationPaymentCreator donationCheckout,
+                                 PaymentGateway gateway) {
         this.users = users;
         this.donors = donors;
         this.donations = donations;
         this.taxDocuments = taxDocuments;
         this.donationCheckout = donationCheckout;
+        this.gateway = gateway;
     }
 
     // ------------------------------- donate --------------------------------
@@ -191,7 +197,8 @@ public class DonationServiceFacade {
             throw new IllegalArgumentException("amount must be greater than 0");
         }
         PaymentMethod method = PaymentMethod.from(req.paymentMethod());
-        Payment p = donationCheckout.checkout(req.amount(), method.getStrategy());
+        PaymentStrategy strategy = method == PaymentMethod.CARD ? new CardPayment(gateway) : method.getStrategy();
+        Payment p = donationCheckout.checkout(req.amount(), strategy);
         if (p.getStatus() != PaymentStatus.COMPLETED) {
             throw new PaymentFailedException("payment by " + method + " was " + p.getStatus());
         }

@@ -17,6 +17,7 @@ import com.tekkeyah.pattern.factory.InKindDonationCreator;
 import com.tekkeyah.pattern.factory.MealDonationCreator;
 import com.tekkeyah.pattern.factory.MonetaryDonationCreator;
 import com.tekkeyah.pattern.observer.Subject;
+import com.tekkeyah.pattern.adapter.SandboxPaymentGateway;
 import com.tekkeyah.pattern.strategy.CardPayment;
 import com.tekkeyah.pattern.strategy.CashPayment;
 import org.junit.jupiter.api.Test;
@@ -31,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class DonationTest {
 
     private static DonationPayment paidPayment(double amount) {
-        DonationPayment p = new DonationPayment(amount, new CardPayment("4242"));
+        DonationPayment p = new DonationPayment(amount, new CardPayment(new SandboxPaymentGateway()));
         p.process();
         return p;
     }

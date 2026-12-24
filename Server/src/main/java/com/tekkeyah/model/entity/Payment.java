@@ -45,6 +45,13 @@ public abstract class Payment {
     @Column(name = "payment_method")
     protected PaymentMethod paymentMethod;
 
+    /** The bank's reference. Saved, because a refund on a later day must quote it. */
+    @Column(name = "transaction_ref")
+    private String transactionRef;
+
+    public String getTransactionRef() { return transactionRef; }
+    public void setTransactionRef(String ref) { this.transactionRef = ref; }
+
     public PaymentMethod getPaymentMethod() { return paymentMethod; }
     public void setPaymentMethod(PaymentMethod m) { this.paymentMethod = m; }
 
