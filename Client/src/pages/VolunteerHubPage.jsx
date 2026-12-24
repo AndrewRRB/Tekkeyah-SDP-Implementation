@@ -6,6 +6,7 @@ import Footer from '../components/layout/Footer';
 import Card from '../components/common/Card';
 import Badge from '../components/common/Badge';
 import Button from '../components/common/Button';
+import PaymentBadge from '../components/common/PaymentBadge';
 import EmptyState from '../components/common/EmptyState';
 import Modal from '../components/common/Modal';
 import HubHeader from '../components/volunteer/HubHeader';
@@ -25,6 +26,12 @@ const EMPTY_LOCATION = { address: '', city: '', latitude: '', longitude: '' };
 const toggle = (list, value) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 const sameSet = (a, b) => a.length === b.length && a.every((v) => b.includes(v));
 const toNumberOrNull = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
+
+const shiftStatus = ({ hoursLogged, cancelled }) => {
+  if (hoursLogged) return { label: 'Logged', variant: 'success' };
+  if (cancelled) return { label: 'Cancelled', variant: 'critical' };
+  return { label: 'Upcoming', variant: 'warning' };
+};
 
 export default function VolunteerHubPage({ user }) {
   const [activeTab, setActiveTab] = useState('PROFILE'); // 'PROFILE' | 'OPPORTUNITIES' | 'SHIFTS'
@@ -413,9 +420,10 @@ export default function VolunteerHubPage({ user }) {
                           <td>{formatDateTime(s.end)}</td>
                           <td>{s.hours}</td>
                           <td>
-                            <Badge variant={s.hoursLogged ? 'success' : 'warning'} size="sm">
-                              {s.hoursLogged ? 'Logged' : 'Upcoming'}
-                            </Badge>
+                            <div className="tk-vol-item__meta">
+                              <Badge variant={shiftStatus(s).variant} size="sm">{shiftStatus(s).label}</Badge>
+                              {s.cancelled && <PaymentBadge status={s.paymentStatus} />}
+                            </div>
                           </td>
                           <td>
                             {!s.hoursLogged && (

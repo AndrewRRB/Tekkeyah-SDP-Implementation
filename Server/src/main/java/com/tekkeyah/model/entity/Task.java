@@ -110,6 +110,9 @@ public class Task {
         if (completed) {
             throw new IllegalStateException("task is already completed");
         }
+        if (isCancelled()) {
+            throw new IllegalStateException("the event of this task was cancelled");
+        }
         if (isFull()) {
             throw new IllegalStateException("task has no free slots");
         }
@@ -127,7 +130,15 @@ public class Task {
         if (completed) {
             throw new IllegalStateException("task is already completed");
         }
+        if (isCancelled()) { // nobody worked, so no hours are logged
+            throw new IllegalStateException("the event of this task was cancelled");
+        }
         completed = true;
+    }
+
+    /** True once the event this task belongs to is cancelled. */
+    public boolean isCancelled() {
+        return event != null && event.getStatus() == EventStatus.CANCELLED;
     }
 
     public boolean isFull() {

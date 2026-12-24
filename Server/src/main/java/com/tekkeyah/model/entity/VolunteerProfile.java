@@ -185,7 +185,7 @@ public class VolunteerProfile {
     /** Open tasks this volunteer could take, nearest first, within maxKm. */
     public List<Task> findOpportunities(List<Task> openTasks, double maxKm) {
         return openTasks.stream()
-                .filter(t -> !t.isCompleted() && !t.isFull())
+                .filter(t -> !t.isCompleted() && !t.isCancelled() && !t.isFull())
                 .filter(t -> !tasks.contains(t))
                 .filter(this::qualifiesFor)
                 .filter(t -> t.distanceTo(this) <= maxKm)
@@ -219,7 +219,7 @@ public class VolunteerProfile {
         }
         VolunteerShift shift = new VolunteerShift(this, t, start, end);
         for (VolunteerShift existing : shifts) {
-            if (existing.overlaps(start, end)) {
+            if (!existing.getTask().isCancelled() && existing.overlaps(start, end)) {
                 throw new IllegalStateException("shift overlaps another shift from "
                         + existing.getStart() + " to " + existing.getEnd());
             }

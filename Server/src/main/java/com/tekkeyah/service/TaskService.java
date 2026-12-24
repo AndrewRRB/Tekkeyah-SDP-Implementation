@@ -113,7 +113,7 @@ public class TaskService {
         VolunteerShift shift = (req.start() == null && req.end() == null)
                 ? v.signUp(t)
                 : v.signUp(t, req.start(), req.end());
-        return ShiftResponse.from(shifts.save(shift));
+        return volunteerService.toShiftResponse(shifts.save(shift));
     }
 
     public TaskResponse unassign(int id, int volunteerUserId) {
