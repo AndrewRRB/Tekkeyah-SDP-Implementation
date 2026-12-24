@@ -3,6 +3,8 @@ package com.tekkeyah.service;
 import com.tekkeyah.exception.DuplicateResourceException;
 import com.tekkeyah.exception.ResourceNotFoundException;
 import com.tekkeyah.model.DTO.UserResponse;
+import com.tekkeyah.model.entity.EventRegistration;
+import com.tekkeyah.model.entity.EventStatus;
 import com.tekkeyah.model.entity.User;
 import com.tekkeyah.model.enums.AccountRole;
 import com.tekkeyah.model.enums.NotificationChannel;
@@ -13,6 +15,7 @@ import com.tekkeyah.pattern.strategy.NotificationStrategy;
 import com.tekkeyah.pattern.strategy.SMSNotification;
 import com.tekkeyah.pattern.strategy.SocialMediaNotification;
 import com.tekkeyah.pattern.strategy.WhatsAppNotification;
+import com.tekkeyah.repository.EventRepository;
 import com.tekkeyah.repository.UserRepository;
 import com.tekkeyah.util.PasswordHasher;
 import com.tekkeyah.util.PhoneNumbers;
@@ -68,6 +71,7 @@ public class RealUserService implements UserService {
     private final SocialMediaNotification socialMedia;
     private final PasswordHasher passwordHasher;
     private final LookupTableService lookups;
+    private final EventRepository events;
 
     public RealUserService(UserRepository repository,
                            EmailNotification email,
@@ -75,7 +79,8 @@ public class RealUserService implements UserService {
                            WhatsAppNotification whatsApp,
                            SocialMediaNotification socialMedia,
                            PasswordHasher passwordHasher,
-                           LookupTableService lookups) {
+                           LookupTableService lookups,
+                           EventRepository events) {
         this.repository = repository;
         this.email = email;
         this.sms = sms;
@@ -83,6 +88,7 @@ public class RealUserService implements UserService {
         this.socialMedia = socialMedia;
         this.passwordHasher = passwordHasher;
         this.lookups = lookups;
+        this.events = events;
     }
 
     // ------------------------------ USERS ----------------------------------
@@ -136,14 +142,14 @@ public class RealUserService implements UserService {
     @Override
     public List<UserResponse> getAllUsers() {
         return repository.findAll().stream()
+                .filter(u -> !u.isDeleted())
                 .map(u -> UserResponse.from(hydrate(u)))
                 .toList();
     }
 
     @Override
     public void deleteUser(int id) {
-        // Profiles are deleted with the user (composition: cascade ALL).
-        repository.delete(find(id));
+        remove(find(id));
     }
 
     // ------------------------ STRATEGY: change channel ---------------------
@@ -252,7 +258,30 @@ public class RealUserService implements UserService {
     public void deleteAccount(int id, String password) {
         User user = find(id);
         requirePassword(user, password, "password is incorrect");
-        repository.delete(user);
+        remove(user);
+    }
+
+    /**
+     * An account nothing points at is deleted with its profiles (composition: cascade ALL).
+     * One with donations or attended events is anonymised, so the charity's records stay complete.
+     */
+    private void remove(User user) {
+        List<EventRegistration> registrations = events.findRegistrationsOf(user.getUserID());
+        registrations.stream().map(EventRegistration::getEvent)
+                .filter(e -> e.getStatus() == EventStatus.SCHEDULED || e.getStatus() == EventStatus.ONGOING)
+                .findFirst().ifPresent(e -> {
+                    throw new IllegalStateException("this account still has a place at " + e.getTitle()
+                            + ": cancel it first, or wait until the event is over");
+                });
+        boolean gave = user.getDonorProfile() != null && !user.getDonorProfile().getDonations().isEmpty();
+        boolean received = user.getBeneficiaryProfile() != null
+                && !user.getBeneficiaryProfile().getReceivedDonations().isEmpty();
+        if (gave || received || !registrations.isEmpty()) {
+            user.anonymise();
+            repository.save(user);
+        } else {
+            repository.delete(user);
+        }
     }
 
     // ------------------------------ helpers --------------------------------
@@ -301,7 +330,7 @@ public class RealUserService implements UserService {
     }
 
     private User find(int id) {
-        User user = repository.findById(id)
+        User user = repository.findById(id).filter(u -> !u.isDeleted())
                 .orElseThrow(() -> new ResourceNotFoundException("user " + id + " not found"));
         return hydrate(user);
     }

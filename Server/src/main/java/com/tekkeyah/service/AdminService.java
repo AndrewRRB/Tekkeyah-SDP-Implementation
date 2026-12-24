@@ -109,7 +109,7 @@ public class AdminService {
     @Transactional(readOnly = true)
     public List<BeneficiaryResponse> getBeneficiaries(String token) {
         currentAdmin(token);
-        return beneficiaries.findAllByOrderByVerifiedAscUser_NameAsc().stream()
+        return beneficiaries.findAllByUser_DeletedFalseOrderByVerifiedAscUser_NameAsc().stream()
                 .map(BeneficiaryResponse::from).toList();
     }
 

@@ -19,6 +19,7 @@ import jakarta.persistence.InheritanceType;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
+import org.hibernate.annotations.ColumnDefault;
 
 /**
  * ============================================================================
@@ -110,6 +111,11 @@ public class User implements Observer {
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private BeneficiaryProfile beneficiaryProfile;
 
+    // The person left, but donations or attended events still point at this row.
+    @ColumnDefault("0") // lets the column be added to a table that already has rows
+    @Column(name = "deleted", nullable = false)
+    private boolean deleted;
+
     public User() {}
 
     public User(String name, String email, String phone, NotificationStrategy strategy) {
@@ -182,6 +188,23 @@ public class User implements Observer {
     public DonorProfile getDonorProfile() { return donorProfile; }
 
     public BeneficiaryProfile getBeneficiaryProfile() { return beneficiaryProfile; }
+
+    // ------------------------------ DELETION -------------------------------
+
+    /** Keeps the row for the charity's records and removes everything personal from it. */
+    public void anonymise() {
+        name = "Deleted user";
+        email = "deleted-" + userID + "@tekkeyah.invalid"; // unique, and frees the real address
+        phone = null;
+        passwordHash = null;
+        volunteerProfile = null;
+        if (beneficiaryProfile != null) {
+            beneficiaryProfile.getNeeds().clear();
+        }
+        deleted = true;
+    }
+
+    public boolean isDeleted() { return deleted; }
 
     // --------------------------- GETTERS / SETTERS -------------------------
 

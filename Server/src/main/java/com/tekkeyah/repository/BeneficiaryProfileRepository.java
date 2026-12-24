@@ -7,5 +7,5 @@ import java.util.List;
 
 public interface BeneficiaryProfileRepository extends JpaRepository<BeneficiaryProfile, Integer> {
 
-    List<BeneficiaryProfile> findAllByOrderByVerifiedAscUser_NameAsc();
+    List<BeneficiaryProfile> findAllByUser_DeletedFalseOrderByVerifiedAscUser_NameAsc();
 }
