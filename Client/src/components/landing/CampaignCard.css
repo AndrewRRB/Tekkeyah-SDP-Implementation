@@ -153,10 +153,3 @@
   border-top: 1px solid var(--tk-border-light);
   gap: 0.5rem;
 }
-
-.tk-campaign-card__sub-info {
-  font-size: 0.75rem;
-  color: var(--tk-text-muted);
-  font-weight: 700;
-  white-space: nowrap;
-}

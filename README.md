@@ -19,9 +19,13 @@ Tekkeyah-SDP-Implementation/
 │   │   │   ├── layout/             # Global structural framing (Navbar, Footer, App chrome)
 │   │   │   ├── landing/            # Landing page domain sections (Hero, Action Cards, Transparency Ledger, Charter)
 │   │   │   ├── auth/               # Authentication widgets (AuthCard, AuthHeroPanel, Role pickers)
-│   │   │   └── giving/             # Donation & Giving Hub widgets (Widget, History Table, Receipt Modal, Header)
-│   │   ├── data/                   # Decoupled fallback contracts & presets (prevents JSX clutter)
-│   │   ├── pages/                  # Route-level container views (Landing, Auth, Giving Hub, NotFound)
+│   │   │   ├── giving/             # Donation & Giving Hub widgets (Widget, History Table, Receipt Modal, Header)
+│   │   │   ├── events/             # Event cards, ticket payment, create & manage forms
+│   │   │   ├── account/            # Account settings cards (roles, skills, needs)
+│   │   │   └── admin/              # Control panel frame, lookup tables, beneficiaries, undo history
+│   │   ├── hooks/                  # Shared data hooks (lookup options, public totals)
+│   │   ├── data/                   # Fixed labels and options (prevents JSX clutter)
+│   │   ├── pages/                  # Route-level container views (Landing, Auth, Giving Hub, Events, Account, Admin, NotFound)
 │   │   ├── services/               # API clients, HTTP wrappers, and user session storage
 │   │   ├── styles/                 # Global design tokens, palette variables, and CSS utilities
 │   │   ├── App.jsx                 # Client routing tree, global state & session hydration
@@ -74,9 +78,9 @@ Tekkeyah-SDP-Implementation/
 | **`components/landing/`** | **Landing Page Domain:** Modular presentation blocks for the main public portal, highlighting the mission, direct calls-to-action, public transparency ledger, and community charter. | `LandingHero`, `ActionCards`, `PublicLedgerBanner`, `CampaignsSection`, `CommunityCharter`, `CtaBanner` |
 | **`components/auth/`** | **Authentication Domain:** Split-screen authentication widgets supporting Sign In, Sign Up, role selection (Donor, Volunteer, Beneficiary), and session persistence. | `AuthCard`, `AuthHeroPanel` |
 | **`components/giving/`** | **Donation & Audit Portal:** Multi-step donation widget (Factory & Strategy patterns), audit log table, receipt generator modal, and navigation tabs. | `GivingHeader`, `ContributionWidget`, `ReceiptsHistoryTable`, `ReceiptModal` |
-| **`pages/`** | **Route Containers:** Top-level view controllers mapped to browser URL routes via React Router. Coordinate layout, state, and child domain components. | `LandingPage`, `AuthPage`, `GivingHubPage`, `NotFoundPage` |
-| **`services/`** | **Decoupled API Layer:** Encapsulates network communication and session caching. Keeps React components completely free of direct `fetch` / `axios` calls. | `api.js` (HTTP client), `authService.js` (Session management) |
-| **`data/`** | **Decoupled Preset Contracts:** Stores mock records and schema presets in standalone files so page components remain clutter-free per design requirements. | `donationPresets.js` |
+| **`pages/`** | **Route Containers:** Top-level view controllers mapped to browser URL routes via React Router. Coordinate layout, state, and child domain components. | `LandingPage`, `AuthPage`, `GivingHubPage`, `EventsPage`, `EventDetailsPage`, `AccountSettingsPage`, `AdminPage`, `AdminUsersPage`, `AdminEventsPage`, `NotFoundPage` |
+| **`services/`** | **Decoupled API Layer:** Encapsulates network communication and session caching. Keeps React components completely free of direct `fetch` / `axios` calls. | `api.js` (HTTP client), `authService.js` (Session management), one service per server area (`donationService`, `eventService`, `userService`, `adminService`, `lookupService`, `ledgerService`, `accountService`) |
+| **`data/`** | **Fixed Options:** Labels, icons and options the client owns, kept out of the page components. Names an admin can change come from the server's lookup tables instead. | `notificationChannels.js`, `paymentMethods.js` |
 | **`styles/`** | **Design Tokens:** Centralized CSS custom properties establishing the grounded natural palette (earthy sage, deep forest green, warm white), typography, and shadows. | `variables.css` |
 
 ---
@@ -111,7 +115,9 @@ Tekkeyah-SDP-Implementation/
 | **Strategy (Payment)** | Supports interchangeable payment methods for ticket purchases and donations. | `PaymentStrategy`, `CardPayment`, `CashPayment`. |
 | **Decorator** | Dynamically attaches additional responsibilities and permissions to volunteer roles. | `VolunteerRole` (Component), `BasicVolunteerRole` (Concrete Component), `VolunteerRoleDecorator` (Decorator), `DriverRole`, `CookRole` (Concrete Decorators). |
 | **Factory Method** | Encapsulates the instantiation and configuration of specialized event types. | `EventCreator` (Creator), `FundraiserCreator`, `OutreachCreator` (Concrete Creators), `EventCreator` (Product). |
-| **Singleton** | Ensures a single shared instance for direct database operations. | `DatabaseConnection`. |
+| **Proxy (protection)** | Checks the logged-in user's access rights before forwarding a user operation: an admin can manage everyone, anyone else only reaches their own record. | `UserService` (Subject), `RealUserService` (RealSubject), `UserServiceProxy` (Proxy). |
+| **Command** | Stores each admin action as an object, so the admin can undo and redo it several levels deep. | `AdminCommand` (Command), `AddLookupCommand`, `UpdateLookupCommand`, `DeactivateLookupCommand`, `ActivateLookupCommand`, `DeleteLookupCommand`, `VerifyBeneficiaryCommand` (Concrete Commands), `AdminControlPanel` with `CommandHistory` (Invoker), `Admin` (Client), `LookupTableService` (Receiver). |
+| **Singleton** | Owns the one connection pool that every repository uses. | `DatabaseConnection`, handed to Spring by `DatabaseConfig`. |
 
 ---
 
@@ -137,7 +143,7 @@ Tekkeyah-SDP-Implementation/
    * Right-click the server instance in Object Explorer $\rightarrow$ **Properties** $\rightarrow$ **Security** $\rightarrow$ Select **SQL Server and Windows Authentication mode** $\rightarrow$ Click **OK**.
 4. Enable and set a password for the `sa` login:
    * Expand **Security** $\rightarrow$ **Logins** $\rightarrow$ Right-click `sa` $\rightarrow$ **Properties**.
-   * Set a password (e.g., `1234`).
+   * Set your own password. It goes in `Server/.env` in the next step, never in Git.
    * On the **Status** page, ensure *Login* is set to **Enabled** $\rightarrow$ Click **OK**.
 5. Restart SQL Server to apply authentication changes:
    * In SSMS, right-click the server instance $\rightarrow$ Click **Restart** (or run `Restart-Service MSSQLSERVER` in an Administrator PowerShell).
@@ -146,14 +152,22 @@ Tekkeyah-SDP-Implementation/
 
 ### 2. Backend Setup (Spring Boot)
 
-1. Verify database credentials in `Server/src/main/resources/application.properties`:
+1. Copy `Server/.env.example` to `Server/.env` and put your database login in it. Git ignores `.env`:
+   ```properties
+   TEKKEYAH_DB_USERNAME=sa
+   TEKKEYAH_DB_PASSWORD=your-own-password
+   TEKKEYAH_ADMIN_EMAIL=the-first-admin@example.com
+   TEKKEYAH_ADMIN_PASSWORD=a-password-for-that-admin
+   ```
+   Sign-up never creates admins, so the last two create the first one on startup.
+   `Server/src/main/resources/application.properties` reads the database login:
    ```properties
    server.port=8080
 
    # Database Connection
    spring.datasource.url=jdbc:sqlserver://localhost:1433;databaseName=tekkeyah_db;encrypt=true;trustServerCertificate=true
-   spring.datasource.username=sa
-   spring.datasource.password=1234
+   spring.datasource.username=${TEKKEYAH_DB_USERNAME:sa}
+   spring.datasource.password=${TEKKEYAH_DB_PASSWORD:}
    spring.datasource.driver-class-name=com.microsoft.sqlserver.jdbc.SQLServerDriver
 
    # Hibernate ORM (Auto Table Generation)
@@ -194,6 +208,42 @@ Tekkeyah-SDP-Implementation/
    * **Landing Page**: `http://localhost:5173/`
    * **Authentication Portal**: `http://localhost:5173/auth`
    * **Giving Hub**: `http://localhost:5173/giving-hub`
+   * **Community Events**: `http://localhost:5173/events`
+   * **Account settings** (signed in): `http://localhost:5173/account`
+   * **Admin control panel** (admins only): `http://localhost:5173/admin`
+
+---
+
+### How the parts work together
+
+* **Sign-in:** one login token is sent with every request. A page that needs an account sends visitors to `/auth` and brings them back afterwards.
+* **Admin control panel:** lookup tables, beneficiaries, users and events. Changes to lookup tables and verifications can be undone and redone.
+* **Lookup tables:** the forms are filled from `GET /api/lookups/{type}`. An entry the admin switches off disappears from the forms and the server refuses it.
+* **Giving:** a donation can go to the general fund, an open fundraiser (it counts towards the target) or a beneficiary an admin has verified.
+* **Public totals:** the landing page reads `GET /api/ledger/stats` and the upcoming events, so its numbers are the saved ones.
+* **Deleted accounts:** the personal details are removed, while donations and past events stay on record without a name. Places at upcoming events must be cancelled first.
+
+---
+
+### Running without SQL Server (in-memory H2)
+
+No SQL Server? Skip steps 1 and 2 and use H2 instead. It is already a test dependency, so there is nothing to install and no config file to change. All data is erased when the server stops.
+
+* **Windows (PowerShell)**, in the `Server` directory:
+  ```powershell
+  $env:SPRING_DATASOURCE_URL = "jdbc:h2:mem:tekkeyah"
+  $env:SPRING_DATASOURCE_DRIVER_CLASS_NAME = "org.h2.Driver"
+  $env:SPRING_JPA_HIBERNATE_DDL_AUTO = "create-drop"
+  .\mvnw.cmd spring-boot:run "-Dspring-boot.run.useTestClasspath=true"
+  ```
+* **macOS / Linux**, in the `Server` directory:
+  ```bash
+  SPRING_DATASOURCE_URL=jdbc:h2:mem:tekkeyah SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.h2.Driver SPRING_JPA_HIBERNATE_DDL_AUTO=create-drop ./mvnw spring-boot:run -Dspring-boot.run.useTestClasspath=true
+  ```
+
+Wait for `Started TekkeyahApplication`, then start the client as in step 3. It must run on `http://localhost:5173`.
+
+If port 8080 is already taken, run `$env:SERVER_PORT = "8081"` before starting the server, and `$env:VITE_API_BASE_URL = "http://localhost:8081/api"` before `npm run dev`.
 
 ---
 
@@ -203,4 +253,7 @@ Tekkeyah-SDP-Implementation/
 # In Client/ directory
 npm run lint      # Check ESLint compliance (0 errors, 0 warnings)
 npm run build     # Verify production bundle build
+
+# In Server/ directory (uses in-memory H2, no SQL Server needed)
+./mvnw test       # Run all server tests
 ```

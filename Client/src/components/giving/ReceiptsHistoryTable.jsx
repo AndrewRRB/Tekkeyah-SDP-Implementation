@@ -1,13 +1,12 @@
 import { useState } from 'react';
-import { RotateCw, Download, ExternalLink, Heart } from 'lucide-react';
+import { RotateCw, Download, Heart } from 'lucide-react';
 import Card from '../common/Card';
 import Badge from '../common/Badge';
 import Button from '../common/Button';
 import EmptyState from '../common/EmptyState';
-import { DEFAULT_RECEIPTS_HISTORY } from '../../data/donationPresets';
 import './ReceiptsHistoryTable.css';
 
-export default function ReceiptsHistoryTable({ receipts = DEFAULT_RECEIPTS_HISTORY, onViewReceipt, onGoToDonate }) {
+export default function ReceiptsHistoryTable({ receipts = [], isLoading = false, onRefresh, onViewReceipt, onDownloadReceipt, onGoToDonate }) {
   const [filter, setFilter] = useState('ALL'); // 'ALL' | 'MONETARY' | 'IN_KIND'
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -17,9 +16,13 @@ export default function ReceiptsHistoryTable({ receipts = DEFAULT_RECEIPTS_HISTO
     return true;
   });
 
-  const handleRefresh = () => {
+  const handleRefresh = async () => {
     setIsRefreshing(true);
-    setTimeout(() => setIsRefreshing(false), 400);
+    try {
+      await onRefresh?.();
+    } finally {
+      setIsRefreshing(false);
+    }
   };
 
   return (
@@ -60,7 +63,7 @@ export default function ReceiptsHistoryTable({ receipts = DEFAULT_RECEIPTS_HISTO
 
           <button
             type="button"
-            className={`tk-history-card__refresh-btn ${isRefreshing ? 'tk-history-card__refresh-btn--spinning' : ''}`}
+            className={`tk-history-card__refresh-btn ${isRefreshing || isLoading ? 'tk-history-card__refresh-btn--spinning' : ''}`}
             onClick={handleRefresh}
             aria-label="Refresh table records"
           >
@@ -116,8 +119,8 @@ export default function ReceiptsHistoryTable({ receipts = DEFAULT_RECEIPTS_HISTO
                     <button
                       type="button"
                       className="tk-history-table__download-btn"
-                      onClick={() => alert(`Downloading PDF for ${row.ref}`)}
-                      aria-label="Download receipt PDF"
+                      onClick={() => onDownloadReceipt?.(row)}
+                      aria-label={`Download receipt ${row.ref}`}
                     >
                       <Download size={15} />
                     </button>
@@ -153,15 +156,6 @@ export default function ReceiptsHistoryTable({ receipts = DEFAULT_RECEIPTS_HISTO
         <span className="tk-history-card__footer-note">
           Showing {filteredReceipts.length} verified records
         </span>
-
-        <button
-          type="button"
-          className="tk-history-card__lifetime-link"
-          onClick={() => alert('Generating full lifetime statement PDF')}
-        >
-          <span>Download Lifetime Statement (PDF)</span>
-          <ExternalLink size={13} />
-        </button>
       </div>
     </Card>
   );

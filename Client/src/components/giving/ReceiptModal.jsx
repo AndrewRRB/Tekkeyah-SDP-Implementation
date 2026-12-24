@@ -1,11 +1,31 @@
+import { useState } from 'react';
 import { Download, CheckCircle } from 'lucide-react';
 import Modal from '../common/Modal';
 import Badge from '../common/Badge';
 import Button from '../common/Button';
+import { donationService } from '../../services/donationService';
+import { downloadText } from '../../utils/download';
 import './ReceiptModal.css';
 
 export default function ReceiptModal({ isOpen, onClose, receipt }) {
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState(null);
+
   if (!receipt) return null;
+
+  // The server renders the receipt (Template Method); we save it as a file
+  const handleDownload = async () => {
+    setDownloadError(null);
+    setIsDownloading(true);
+    try {
+      const text = await donationService.getReceiptDocument(receipt.id);
+      downloadText(`${receipt.ref || `receipt-${receipt.id}`}.txt`, text);
+    } catch (err) {
+      setDownloadError(err.message);
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   const displayDate = receipt.date || (receipt.timestamp ? new Date(receipt.timestamp).toLocaleDateString('en-US', {
     month: 'short',
@@ -57,9 +77,14 @@ export default function ReceiptModal({ isOpen, onClose, receipt }) {
           </div>
 
           <div className="tk-receipt-modal__row">
-            <span className="tk-receipt-modal__label">Cause</span>
+            <span className="tk-receipt-modal__label">Details</span>
+            <span className="tk-receipt-modal__value">{receipt.description}</span>
+          </div>
+
+          <div className="tk-receipt-modal__row">
+            <span className="tk-receipt-modal__label">Given to</span>
             <span className="tk-receipt-modal__value">
-              {receipt.description || receipt.beneficiary || 'General Community Relief'}
+              {receipt.recipient || 'General Community Relief Fund'}
             </span>
           </div>
 
@@ -76,15 +101,22 @@ export default function ReceiptModal({ isOpen, onClose, receipt }) {
           </div>
         </div>
 
+        {downloadError && (
+          <p className="tk-receipt-modal__error" role="alert">
+            Could not download the receipt: {downloadError}
+          </p>
+        )}
+
         {/* Actions */}
         <div className="tk-receipt-modal__actions">
           <Button
             variant="light"
             size="md"
             iconLeft={<Download size={16} />}
-            onClick={() => alert(`Downloading official PDF for receipt ${receipt.ref || receipt.receiptNumber}`)}
+            isLoading={isDownloading}
+            onClick={handleDownload}
           >
-            Download PDF
+            Download Receipt
           </Button>
 
           <Button

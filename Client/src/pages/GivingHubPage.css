@@ -31,3 +31,60 @@
     transform: translateY(0);
   }
 }
+
+.tk-giving-hub-error {
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: var(--tk-radius-md);
+  font-size: 0.85rem;
+  background-color: var(--tk-status-danger-bg);
+  color: var(--tk-status-danger-text);
+}
+
+/* Annual tax statement (History tab) */
+.tk-giving-hub-tax {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--tk-border-card);
+  border-radius: var(--tk-radius-md);
+  background-color: var(--tk-surface-card);
+}
+
+.tk-giving-hub-tax__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.tk-giving-hub-tax__title {
+  font-weight: 700;
+}
+
+.tk-giving-hub-tax__desc {
+  font-size: 0.85rem;
+  color: var(--tk-text-muted);
+}
+
+.tk-giving-hub-tax__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.tk-giving-hub-tax__select {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--tk-border-card);
+  border-radius: var(--tk-radius-md);
+  font-size: 0.9rem;
+}
+
+.tk-giving-hub-tax__result {
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+  color: var(--tk-text-muted);
+}

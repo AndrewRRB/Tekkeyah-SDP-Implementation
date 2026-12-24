@@ -19,6 +19,7 @@ import jakarta.persistence.InheritanceType;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
+import org.hibernate.annotations.ColumnDefault;
 
 /**
  * ============================================================================
@@ -85,6 +86,11 @@ public class User implements Observer {
     @Column(name = "phone")
     private String phone;
 
+    // UML: - passwordHash: String. Salted hash only, never the raw password
+    // (see util/PasswordHasher). Nullable so users inserted without one still load.
+    @Column(name = "password_hash")
+    private String passwordHash;
+
     // STRATEGY: the strategy OBJECT is not stored (it is a live object)...
     @Transient
     protected NotificationStrategy strategy;
@@ -104,6 +110,11 @@ public class User implements Observer {
 
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private BeneficiaryProfile beneficiaryProfile;
+
+    // The person left, but donations or attended events still point at this row.
+    @ColumnDefault("0") // lets the column be added to a table that already has rows
+    @Column(name = "deleted", nullable = false)
+    private boolean deleted;
 
     public User() {}
 
@@ -178,6 +189,23 @@ public class User implements Observer {
 
     public BeneficiaryProfile getBeneficiaryProfile() { return beneficiaryProfile; }
 
+    // ------------------------------ DELETION -------------------------------
+
+    /** Keeps the row for the charity's records and removes everything personal from it. */
+    public void anonymise() {
+        name = "Deleted user";
+        email = "deleted-" + userID + "@tekkeyah.invalid"; // unique, and frees the real address
+        phone = null;
+        passwordHash = null;
+        volunteerProfile = null;
+        if (beneficiaryProfile != null) {
+            beneficiaryProfile.getNeeds().clear();
+        }
+        deleted = true;
+    }
+
+    public boolean isDeleted() { return deleted; }
+
     // --------------------------- GETTERS / SETTERS -------------------------
 
     public int getUserID() { return userID; }
@@ -195,4 +223,8 @@ public class User implements Observer {
     public String getPhone() { return phone; }
 
     public void setPhone(String phone) { this.phone = phone; }
+
+    public String getPasswordHash() { return passwordHash; }
+
+    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
 }

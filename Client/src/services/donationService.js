@@ -1,97 +1,69 @@
 import { apiClient } from './api';
 
+/**
+ * Every call hits the Spring backend; nothing is faked on failure.
+ * Responses are the server's DonationResponse objects:
+ * { donationId, receiptNumber, donationType, amount, description,
+ *   paymentMethod, status, beneficiary, timestamp }
+ * The server calls the donor "donorId"; the pages keep passing userId.
+ */
 export const donationService = {
   /**
-   * Submit a monetary donation
+   * paymentMethod: 'CARD' | 'CASH' | 'CHECK'
+   * card (CARD only): { cardToken, cardLastFour } from tokenizeCard(), never the number.
+   * fundraiserId: event id of an open fundraiser; the amount counts towards its target.
    */
-  async submitMonetaryDonation(payload) {
-    try {
-      return await apiClient('/donations/monetary', {
-        method: 'POST',
-        body: payload,
-      });
-    } catch {
-      return {
-        receiptNumber: `TK-2025-${Math.floor(1000 + Math.random() * 9000)}`,
-        donationType: 'Monetary',
-        amount: payload.amount,
-        beneficiary: payload.beneficiary || 'General Community Relief Fund',
-        paymentMethod: payload.paymentMethod || 'Credit / Debit Card',
-        timestamp: new Date().toISOString(),
-        status: 'COMPLETED',
-      };
-    }
+  submitMonetaryDonation({ userId, amount, paymentMethod, card = null, beneficiaryId = null, fundraiserId = null }) {
+    return apiClient('/donations/monetary', {
+      method: 'POST',
+      body: { donorId: userId, amount, paymentMethod, ...card, beneficiaryId, fundraiserId },
+    });
+  },
+
+  submitMealDonation({ userId, name, mealWeight, mealCost, beneficiaryId = null }) {
+    return apiClient('/donations/meal', {
+      method: 'POST',
+      body: { donorId: userId, mealName: name, mealWeight, mealCost, beneficiaryId },
+    });
+  },
+
+  submitInKindDonation({ userId, items, estimatedValue, beneficiaryId = null }) {
+    return apiClient('/donations/in-kind', {
+      method: 'POST',
+      body: { donorId: userId, items, estimatedValue, beneficiaryId },
+    });
   },
 
   /**
-   * Submit a meal donation
+   * All donations of one user, newest first.
    */
-  async submitMealDonation(payload) {
-    try {
-      return await apiClient('/donations/meal', {
-        method: 'POST',
-        body: payload,
-      });
-    } catch {
-      return {
-        receiptNumber: `TK-2025-${Math.floor(1000 + Math.random() * 9000)}`,
-        donationType: 'Meal',
-        amount: payload.estimatedValue || 150,
-        count: payload.mealCount || 50,
-        kitchenDepot: payload.kitchenDepot || 'District 4 Kitchen',
-        paymentMethod: 'Direct Kitchen Drop-off',
-        timestamp: new Date().toISOString(),
-        status: 'COMPLETED',
-      };
-    }
+  getDonationHistory(userId) {
+    return apiClient(`/donations/history?donorId=${encodeURIComponent(userId)}`);
   },
 
   /**
-   * Submit an in-kind donation
+   * Verified beneficiaries a gift can be directed to: [{ userId, name }].
+   * Sending no beneficiaryId means the general fund.
    */
-  async submitInKindDonation(payload) {
-    try {
-      return await apiClient('/donations/in-kind', {
-        method: 'POST',
-        body: payload,
-      });
-    } catch {
-      return {
-        receiptNumber: `TK-2025-${Math.floor(1000 + Math.random() * 9000)}`,
-        donationType: 'In-Kind',
-        amount: payload.estimatedValue || 300,
-        itemDescription: payload.itemDescription || 'Thermal Blankets',
-        paymentMethod: 'Physical Delivery',
-        timestamp: new Date().toISOString(),
-        status: 'COMPLETED',
-      };
-    }
+  getBeneficiaries() {
+    return apiClient('/donations/beneficiaries');
   },
 
   /**
-   * Fetch donation history
+   * The receipt of one donation as plain text (rendered by the server).
    */
-  async getDonationHistory() {
-    try {
-      return await apiClient('/donations/history');
-    } catch {
-      return [];
-    }
+  getReceiptDocument(donationId) {
+    return apiClient(`/donations/${encodeURIComponent(donationId)}/receipt`, { responseType: 'text' });
   },
 
   /**
-   * Fetch Tax Summary
+   * Issue the yearly tax document.
+   * Returns { documentId, year, receiptCount, totalDeductible, issuedAt, document }.
    */
-  async getTaxSummary(year = 2024) {
-    try {
-      return await apiClient(`/donations/tax-summary?year=${year}`);
-    } catch {
-      return {
-        year,
-        validatedSum: 4150.00,
-        organization: 'Tekkeyah Foundation',
-        taxStatus: '501(c)(3) Exempt',
-      };
-    }
+  generateTaxDocument(userId, year) {
+    return apiClient('/donations/tax-documents', {
+      method: 'POST',
+      body: { donorId: userId, year },
+    });
   },
 };

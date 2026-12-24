@@ -40,6 +40,7 @@ public record UserResponse(
         boolean donor,
         double totalDonated,
         boolean beneficiary,
+        boolean verified,
         List<String> needs) {
 
     public static UserResponse from(User u) {
@@ -61,6 +62,7 @@ public record UserResponse(
                 d != null,
                 d != null ? d.getTotalDonated() : 0,
                 b != null,
+                b != null && b.isVerified(),
                 b != null ? List.copyOf(b.getNeeds()) : List.of());
     }
 }

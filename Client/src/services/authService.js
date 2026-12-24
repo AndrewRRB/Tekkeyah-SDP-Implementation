@@ -1,56 +1,41 @@
 import { apiClient } from './api';
-
-const SESSION_STORAGE_KEY = 'tekkeyah_user_session';
+import { SESSION_STORAGE_KEY, tokenStore } from './tokenStore';
 
 export const authService = {
   /**
-   * Standard login
+   * Log in with email + password. Throws with the server's message on failure.
    */
-  async login({ username, password, rememberDevice }) {
-    try {
-      const data = await apiClient('/auth/login', {
-        method: 'POST',
-        body: { username, password, rememberDevice },
-      });
-      this.setSession(data);
-      return data;
-    } catch {
-      const fallbackUser = {
-        id: 'usr_9021',
-        name: username.split('@')[0] || 'Youssef Al-Qassimi',
-        email: username.includes('@') ? username : `${username}@tekkeyah.org`,
-        role: 'Donor',
-        circleId: '#9021',
-        isLoggedIn: true,
-      };
-      this.setSession(fallbackUser);
-      return fallbackUser;
-    }
+  async login({ email, password }) {
+    const response = await apiClient('/auth/login', {
+      method: 'POST',
+      body: { email, password },
+    });
+    return this.startSession(response);
   },
 
   /**
-   * Register a new user account
+   * Create an account.
+   * role: 'DONOR' | 'VOLUNTEER' | 'BENEFICIARY'
+   * channel: 'EMAIL' | 'SMS' | 'WHATSAPP' | 'SOCIAL_MEDIA'
+   * countryCode: '+20', phone: national number as typed
    */
-  async register({ fullName, email, password, role = 'DONOR' }) {
-    try {
-      const data = await apiClient('/auth/register', {
-        method: 'POST',
-        body: { fullName, email, password, role },
-      });
-      this.setSession(data);
-      return data;
-    } catch {
-      const newUser = {
-        id: `usr_${Date.now()}`,
-        name: fullName || 'New Contributor',
-        email,
-        role: role === 'DONOR' ? 'Donor' : 'Volunteer',
-        circleId: `#${Math.floor(1000 + Math.random() * 9000)}`,
-        isLoggedIn: true,
-      };
-      this.setSession(newUser);
-      return newUser;
-    }
+  async register({ fullName, email, password, countryCode, phone, channel, role = 'DONOR' }) {
+    const response = await apiClient('/auth/signup', {
+      method: 'POST',
+      body: { fullName, email, password, countryCode, phone, channel, role },
+    });
+    return this.startSession(response);
+  },
+
+  /** Splits the login response: the token goes to tokenStore, the user becomes the session. */
+  startSession({ token, ...user }) {
+    tokenStore.set(token);
+    this.setSession(user);
+    return user;
+  },
+
+  isSignedIn() {
+    return Boolean(tokenStore.get());
   },
 
   /**
@@ -67,13 +52,19 @@ export const authService = {
 
   setSession(user) {
     try {
-      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(user));
+      // The token never goes into the session (account responses carry token: null)
+      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ ...user, token: undefined }));
     } catch {
       // Storage unavailable
     }
   },
 
   logout() {
-    localStorage.removeItem(SESSION_STORAGE_KEY);
+    tokenStore.clear();
+    try {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch {
+      // Storage unavailable
+    }
   },
 };

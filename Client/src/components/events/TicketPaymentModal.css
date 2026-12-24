@@ -1,0 +1,57 @@
+.tk-ticket-pay__methods {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+  border: none;
+}
+
+.tk-ticket-pay__legend {
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--tk-text-secondary);
+}
+
+.tk-ticket-pay__method {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.75rem 0.5rem;
+  border: 1.5px solid var(--tk-border-light);
+  border-radius: var(--tk-radius-md);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tk-ticket-pay__method input {
+  position: absolute;
+  opacity: 0;
+}
+
+.tk-ticket-pay__method--active {
+  border-color: var(--tk-green-600);
+  background-color: var(--tk-green-50);
+}
+
+.tk-ticket-pay__method:focus-within {
+  outline: 3px solid var(--tk-green-300);
+}
+
+.tk-ticket-pay__note {
+  padding: 0.9rem 1rem;
+  border-radius: var(--tk-radius-md);
+  background-color: var(--tk-surface-inset);
+  font-size: 0.9rem;
+}
+
+.tk-ticket-pay__error {
+  margin: 1rem 0 0;
+}
+
+.tk-ticket-pay__submit {
+  margin-top: 1.25rem;
+}

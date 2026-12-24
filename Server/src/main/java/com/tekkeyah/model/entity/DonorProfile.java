@@ -1,13 +1,22 @@
 package com.tekkeyah.model.entity;
 
+import com.tekkeyah.pattern.factory.DonationCreator;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * ============================================================================
@@ -33,12 +42,10 @@ import jakarta.persistence.Table;
  *   - Receipt and TaxDocument (Donation branch) are read through here:
  *     getReceipts() / the tax document is built from this donor's receipts.
  *
- * WIRED LATER (types live on the Donation branch). Uncomment when merging it:
- *   @OneToMany(mappedBy = "donor") private List<Donation> donations; // 0..*
- *   public Donation donate(DonationCreator c)   // factory call, then
- *                                               // donations.add(d); totalDonated += d.getAmount()
- *   public List<Donation> getDonations()
- *   public List<Receipt> getReceipts()          // map each donation to its receipt
+ * DONATIONS (wired on the donation-implementation branch)
+ *   donate(c) is the only place a donation is linked to its donor and the
+ *   running total grows, so DonationServiceFacade never touches
+ *   totalDonated directly.
  * ============================================================================
  */
 @Entity
@@ -58,6 +65,10 @@ public class DonorProfile {
     @Column(name = "total_donated")
     private double totalDonated;
 
+    @OneToMany(mappedBy = "donor", cascade = CascadeType.ALL)
+    @OrderBy("donatedAt DESC")
+    private List<Donation> donations = new ArrayList<>();
+
     public DonorProfile() {}
 
     public DonorProfile(User user) {
@@ -70,6 +81,31 @@ public class DonorProfile {
             throw new IllegalArgumentException("amount must be >= 0");
         }
         this.totalDonated += amount;
+    }
+
+    /**
+     * FACTORY METHOD entry point: the creator builds, processes and receipts
+     * the donation; this profile only links it and updates the total.
+     */
+    public Donation donate(DonationCreator c) {
+        Objects.requireNonNull(c, "creator is required");
+        Donation d = c.makeDonation();
+        d.setDonor(this);
+        donations.add(d);
+        addToTotal(d.getAmount());
+        return d;
+    }
+
+    /** Newest first. */
+    public List<Donation> getDonations() {
+        return Collections.unmodifiableList(donations);
+    }
+
+    public List<Receipt> getReceipts() {
+        return donations.stream()
+                .map(Donation::getReceipt)
+                .filter(Objects::nonNull)
+                .toList();
     }
 
     public int getDonorID() { return donorID; }

@@ -29,8 +29,9 @@ public class Fundraiser extends Event{
         if (amount <= 0) {
             throw new IllegalArgumentException("Amount must be positive");
         }
+        boolean wasBelowTarget = amountRaised < fundTarget;
         amountRaised += amount;
-        if (amountRaised >= fundTarget) {
+        if (wasBelowTarget && amountRaised >= fundTarget) { // once, not again for every later gift
             notifyObservers("Fundraiser " + title + " reached its target!");
         }
     }
