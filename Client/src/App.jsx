@@ -2,6 +2,9 @@ import { useCallback, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import LandingPage from './pages/LandingPage';
 import GivingHubPage from './pages/GivingHubPage';
+import VolunteerHubPage from './pages/VolunteerHubPage';
+import TaskBoardPage from './pages/TaskBoardPage';
+import ProgramsPage from './pages/ProgramsPage';
 import NotFoundPage from './pages/NotFoundPage';
 import AccountSettingsPage from './pages/AccountSettingsPage';
 import AdminPage from './pages/AdminPage';
@@ -62,6 +65,9 @@ export default function App() {
             </RequireUser>
           }
         />
+        <Route path="/volunteer-hub" element={<VolunteerHubPage user={user} />} />
+        <Route path="/volunteer-hub/tasks" element={<TaskBoardPage user={user} />} />
+        <Route path="/volunteer-hub/programs" element={<ProgramsPage user={user} />} />
         <Route
           path="/account"
           element={

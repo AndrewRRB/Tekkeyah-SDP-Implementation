@@ -28,6 +28,8 @@ import java.util.Map;
  *   - DataIntegrityViolationException -> 409 (a DB constraint refused the change)
  *   - IllegalArgumentException       -> 400 (bad input; thrown by UserService
  *                                      and by the model, e.g. Admin.grantPermission)
+ *   - IllegalStateException          -> 409 (valid input, wrong moment: e.g.
+ *                                      signing up for a full or completed task)
  *   - Applies to every controller automatically (UserController and the
  *     controllers other branches add later).
  * ============================================================================

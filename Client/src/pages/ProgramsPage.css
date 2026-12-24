@@ -1,0 +1,26 @@
+.tk-programs__message {
+  margin-bottom: 1.5rem;
+}
+
+.tk-programs__create {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.tk-programs__create-field {
+  flex: 1;
+  min-width: 240px;
+}
+
+.tk-programs__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1.25rem;
+}
+
+.tk-programs__filter {
+  width: 110px;
+  min-width: 0 !important;
+}

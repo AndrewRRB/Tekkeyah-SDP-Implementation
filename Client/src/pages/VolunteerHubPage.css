@@ -1,0 +1,37 @@
+.tk-volunteer-hub__message {
+  margin-bottom: 1.5rem;
+}
+
+.tk-volunteer-hub__filters {
+  margin-bottom: 0;
+}
+
+.tk-volunteer-hub__note {
+  margin-bottom: 0;
+}
+
+.tk-volunteer-hub__km {
+  width: 90px;
+  min-width: 0 !important;
+}
+
+.tk-volunteer-hub__task-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.25rem;
+}
+
+.tk-volunteer-hub__task {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.tk-volunteer-hub__task .tk-vol-card__title {
+  margin-bottom: 0;
+}
+
+.tk-volunteer-hub__task .tk-vol-actions {
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
