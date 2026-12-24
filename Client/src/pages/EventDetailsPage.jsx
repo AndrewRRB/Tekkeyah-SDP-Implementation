@@ -5,11 +5,18 @@ import Badge from '../components/common/Badge';
 import Button from '../components/common/Button';
 import Card from '../components/common/Card';
 import Modal from '../components/common/Modal';
+import PaymentBadge from '../components/common/PaymentBadge';
 import EventsLayout from '../components/events/EventsLayout';
 import TicketPaymentModal from '../components/events/TicketPaymentModal';
 import { eventService } from '../services/eventService';
 import { EVENT_STATUS, formatDateTime, formatMoney, formatPrice, formatSeats } from '../utils/event';
 import './EventDetailsPage.css';
+
+// After a cancelled event, a ticket that is still COMPLETED is one the bank did not refund
+const REFUND_NOTE = {
+  REFUNDED: ' Your ticket was refunded.',
+  COMPLETED: ' Your refund has not gone through yet.',
+};
 
 export default function EventDetailsPage({ user }) {
   const { id } = useParams();
@@ -53,8 +60,8 @@ function EventDetails({ id, user }) {
 
   const closeDialog = useCallback(() => setDialog(null), []);
 
-  const register = async (paymentMethod) => {
-    const saved = await eventService.register(id, userId, paymentMethod);
+  const register = async (paymentMethod, card) => {
+    const saved = await eventService.register(id, userId, paymentMethod, card);
     setDialog(null);
     setActionError(null);
     setNotice(saved.seatNumber ? `You're registered. Your seat is ${saved.seatNumber}.` : "You're registered.");
@@ -87,7 +94,7 @@ function EventDetails({ id, user }) {
     run(async () => {
       await eventService.cancelRegistration(id, userId);
       setNotice(
-        registration.pricePaid > 0
+        registration.paymentStatus === 'COMPLETED'
           ? `Registration cancelled. ${formatMoney(registration.pricePaid)} was refunded.`
           : 'Registration cancelled.',
       );
@@ -124,6 +131,7 @@ function EventDetails({ id, user }) {
           <Badge size="sm" variant={status.variant}>
             {status.label}
           </Badge>
+          <PaymentBadge status={registration?.paymentStatus} />
         </div>
         <h1 className="tk-events-title">{event.title}</h1>
         {event.description && <p className="tk-event-details__desc">{event.description}</p>}
@@ -168,7 +176,7 @@ function EventDetails({ id, user }) {
         {registration && !notice && (
           <p className="tk-event-details__mine">
             {event.status === 'CANCELLED'
-              ? `This event was cancelled.${registration.pricePaid > 0 ? ' Your ticket was refunded.' : ''}`
+              ? `This event was cancelled.${REFUND_NOTE[registration.paymentStatus] || ''}`
               : `You're registered${registration.seatNumber ? `, seat ${registration.seatNumber}` : ''}.`}
           </p>
         )}
@@ -194,7 +202,7 @@ function EventDetails({ id, user }) {
         onClose={closeDialog}
         title="Cancel your registration?"
         subtitle={
-          registration?.pricePaid > 0
+          registration?.paymentStatus === 'COMPLETED'
             ? `You'll lose your seat and get ${formatMoney(registration.pricePaid)} back.`
             : "You'll lose your seat."
         }

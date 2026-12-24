@@ -10,13 +10,12 @@ import { apiClient } from './api';
 export const donationService = {
   /**
    * paymentMethod: 'CARD' | 'CASH' | 'CHECK'
-   * card (CARD only): { holderName, number, expiryMonth, expiryYear, cvv }.
-   * The server keeps only the brand + last four digits.
+   * card (CARD only): { cardToken, cardLastFour } from tokenizeCard(), never the number.
    */
-  submitMonetaryDonation({ userId, amount, paymentMethod, card, beneficiaryId = null }) {
+  submitMonetaryDonation({ userId, amount, paymentMethod, card = null, beneficiaryId = null }) {
     return apiClient('/donations/monetary', {
       method: 'POST',
-      body: { donorId: userId, amount, paymentMethod, card: paymentMethod === 'CARD' ? card : null, beneficiaryId },
+      body: { donorId: userId, amount, paymentMethod, ...card, beneficiaryId },
     });
   },
 

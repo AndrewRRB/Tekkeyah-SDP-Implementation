@@ -204,7 +204,7 @@ public class DonationServiceFacade {
             p.setCardLastFour(card.getCardLastFour());
         }
         if (p.getStatus() != PaymentStatus.COMPLETED) {
-            throw new PaymentFailedException("payment by " + method + " was " + p.getStatus());
+            throw new PaymentFailedException();
         }
         return (DonationPayment) p;
     }

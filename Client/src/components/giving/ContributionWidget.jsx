@@ -3,7 +3,7 @@ import { DollarSign, Utensils, Package, CreditCard, Banknote, ArrowRight, Shield
 import Card from '../common/Card';
 import Button from '../common/Button';
 import { donationService } from '../../services/donationService';
-import { toCardPayload, validateCard } from '../../utils/card';
+import { tokenizeCard, validateCard } from '../../utils/card';
 import CardDetailsFields from './CardDetailsFields';
 import './ContributionWidget.css';
 
@@ -91,7 +91,7 @@ export default function ContributionWidget({ userId, onReceiptGenerated }) {
           userId,
           amount: finalAmt,
           paymentMethod: paymentGateway, // 'CARD' | 'CASH' -> PaymentStrategy on the server
-          card: payingByCard ? toCardPayload(card) : null,
+          card: payingByCard ? tokenizeCard(card) : null,
           beneficiaryId: target,
         });
       } else if (pathway === 'MEAL') {

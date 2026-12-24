@@ -105,7 +105,7 @@ class PaymentHttpTest {
     void declinedTicketIs402KeepsNoSeatAndCanBeRetried() throws Exception {
         int id = event(75);
         register(id, DECLINED_CARD).andExpect(status().isPaymentRequired())
-                .andExpect(jsonPath("$.error").value("payment by CARD was FAILED"));
+                .andExpect(jsonPath("$.error").value(containsString("declined")));
         registrations(id).andExpect(jsonPath("$", hasSize(0)));
 
         register(id, GOOD_CARD).andExpect(status().isCreated());

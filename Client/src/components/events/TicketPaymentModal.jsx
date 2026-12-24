@@ -3,7 +3,7 @@ import { Banknote, CreditCard, Landmark } from 'lucide-react';
 import Button from '../common/Button';
 import Modal from '../common/Modal';
 import CardDetailsFields from '../giving/CardDetailsFields';
-import { validateCard } from '../../utils/card';
+import { tokenizeCard, validateCard } from '../../utils/card';
 import { formatMoney } from '../../utils/event';
 import './TicketPaymentModal.css';
 
@@ -34,8 +34,7 @@ export default function TicketPaymentModal({ event, onClose, onPay }) {
     }
     setIsPaying(true);
     try {
-      // Card details are only checked here: the server just needs the method
-      await onPay(method);
+      await onPay(method, method === 'CARD' ? tokenizeCard(card) : null);
     } catch (err) {
       setError(err.message);
       setIsPaying(false);

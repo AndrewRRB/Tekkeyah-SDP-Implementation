@@ -223,7 +223,7 @@ public class EventServiceFacade {
         payment.setMethod(strategy);
         payment.attach(registration.getAttendee());
         if (!payment.process()) {
-            throw new PaymentFailedException("payment by " + method + " was " + payment.getStatus());
+            throw new PaymentFailedException();
         }
         ticketPaymentRepository.save(payment);
     }
