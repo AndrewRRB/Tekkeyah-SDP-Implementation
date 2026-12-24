@@ -61,6 +61,7 @@ export default function App() {
         <Route
           path="/admin/:section"
           element={user?.admin ? <AdminPage user={user} /> : <Navigate to={user ? '/' : '/auth'} replace />}
+        />
         <Route path="/events" element={<EventsPage user={user} />} />
         <Route
           path="/my-events"
