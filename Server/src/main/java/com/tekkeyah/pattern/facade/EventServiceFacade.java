@@ -1,11 +1,14 @@
 package com.tekkeyah.pattern.facade;
 
+import com.tekkeyah.exception.PaymentFailedException;
 import com.tekkeyah.exception.ResourceNotFoundException;
 import com.tekkeyah.model.DTO.CreateEventRequest;
 import com.tekkeyah.model.DTO.EventResponse;
+import com.tekkeyah.model.DTO.MyEventResponse;
 import com.tekkeyah.model.DTO.RegistrationResponse;
 import com.tekkeyah.model.entity.*;
 import com.tekkeyah.model.enums.PaymentMethod;
+import com.tekkeyah.pattern.adapter.PaymentGateway;
 import com.tekkeyah.pattern.factory.EventCreator;
 import com.tekkeyah.pattern.factory.TicketPaymentCreator;
 import com.tekkeyah.pattern.strategy.*;
@@ -15,8 +18,11 @@ import com.tekkeyah.service.RealUserService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * PATTERN : FACADE
@@ -33,21 +39,24 @@ public class EventServiceFacade {
     private final EventRepository eventRepository;
     private final TicketPaymentRepository ticketPaymentRepository;
     private final RealUserService userService;
+    private final PaymentGateway gateway;
 
     public EventServiceFacade(Map<String, EventCreator> eventCreators,
                               TicketPaymentCreator paymentCreator,
                               EventRepository eventRepository,
                               TicketPaymentRepository ticketPaymentRepository,
-                              RealUserService userService) {
+                              RealUserService userService,
+                              PaymentGateway gateway) {
         this.eventCreators = eventCreators;
         this.paymentCreator = paymentCreator;
         this.eventRepository = eventRepository;
         this.ticketPaymentRepository = ticketPaymentRepository;
         this.userService = userService;
+        this.gateway = gateway;
     }
 
     /** Factory Method: pick the creator, run its template, fill in the details. */
-    public EventResponse scheduleEvent(CreateEventRequest req) {
+    public EventResponse createEvent(CreateEventRequest req) {
         if (req.title() == null || req.title().isBlank()) {
             throw new IllegalArgumentException("title must not be blank");
         }
@@ -73,42 +82,64 @@ public class EventServiceFacade {
     }
 
     /** Seat check -> registration -> ticket -> payment, all in one transaction. */
-    public RegistrationResponse registerForEvent(int eventId, int userId, PaymentMethod method) {
+    public RegistrationResponse registerForEvent(int eventId, int userId, PaymentMethod method,
+                                                 String cardToken, String cardLastFour) {
         Event event = findEvent(eventId);
         User user = userService.findUser(userId);
 
         EventRegistration registration = event.register(user);
         if (event.getTicketPrice() > 0) {
-            payForTicket(registration, method);
+            payForTicket(registration, method, cardToken, cardLastFour);
         }
+        user.notify("Registered for " + event.getTitle());
         eventRepository.flush(); // so the new registration id is available
-        return RegistrationResponse.from(registration);
+        return withPayment(registration);
     }
 
     public void cancelRegistration(int eventId, int userId) {
-        EventRegistration registration = findRegistration(findEvent(eventId), userId);
+        Event event = findEvent(eventId);
+        EventRegistration registration = findRegistration(event, userId);
+        registration.cancel(); // refused once the event starts, so no refund either
         if (registration.getTicket() != null) {
             ticketPaymentRepository
                     .findByTicketAndStatus(registration.getTicket(), PaymentStatus.COMPLETED)
-                    .ifPresent(p -> restore(p).refund());
+                    .ifPresent(p -> {
+                        if (!restore(p).refund()) { // the exception also undoes the cancellation
+                            throw new IllegalStateException(
+                                    "The bank refused the refund, so the registration was not cancelled");
+                        }
+                    });
         }
-        registration.cancel();
     }
 
-    /** Observer: attendees are notified; on CANCELLED each TicketPayment refunds itself. */
-    public EventResponse changeStatus(int eventId, EventStatus newStatus) {
-        if (newStatus == null) {
-            throw new IllegalArgumentException("status is required");
-        }
+    /** State decides if this is allowed; Observer tells the attendees. */
+    public EventResponse startEvent(int eventId) {
         Event event = findEvent(eventId);
-        if (event.getStatus() == EventStatus.CANCELLED || event.getStatus() == EventStatus.COMPLETED) {
-            throw new IllegalStateException("event is already " + event.getStatus());
-        }
         attachAttendees(event);
-        ticketPaymentRepository.findByParticularEventAndStatus(event, PaymentStatus.COMPLETED)
-                .forEach(p -> event.attach(restore(p)));
-        event.changeStatus(newStatus);
+        event.start();
         return EventResponse.from(event);
+    }
+
+    public EventResponse completeEvent(int eventId) {
+        Event event = findEvent(eventId);
+        attachAttendees(event);
+        event.complete();
+        return EventResponse.from(event);
+    }
+
+    /**
+     * Paid tickets are observers too: each TicketPayment refunds itself. One failed
+     * refund does not stop the cancellation, because the others already got their money.
+     */
+    public EventResponse cancelEvent(int eventId, String reason) {
+        Event event = findEvent(eventId);
+        attachAttendees(event);
+        List<TicketPayment> paid =
+                ticketPaymentRepository.findByParticularEventAndStatus(event, PaymentStatus.COMPLETED);
+        paid.forEach(p -> event.attach(restore(p)));
+        event.cancel(reason);
+        long failedRefunds = paid.stream().filter(p -> p.getStatus() == PaymentStatus.COMPLETED).count();
+        return EventResponse.from(event, (int) failedRefunds);
     }
 
     public void sendReminders(int eventId) {
@@ -118,9 +149,10 @@ public class EventServiceFacade {
     }
 
     public RegistrationResponse recordAttendance(int eventId, int userId) {
-        EventRegistration registration = findRegistration(findEvent(eventId), userId);
-        registration.markAttended();
-        return RegistrationResponse.from(registration);
+        Event event = findEvent(eventId);
+        EventRegistration registration = findRegistration(event, userId);
+        event.recordAttendance(registration.getAttendee());
+        return withPayment(registration);
     }
 
     @Transactional(readOnly = true)
@@ -128,14 +160,53 @@ public class EventServiceFacade {
         return EventResponse.from(findEvent(eventId));
     }
 
+    /** Events happening now or still to come, earliest first. */
+    @Transactional(readOnly = true)
+    public List<EventResponse> getUpcomingEvents() {
+        return eventRepository.findUpcoming(LocalDateTime.now()).stream().map(EventResponse::from).toList();
+    }
+
     @Transactional(readOnly = true)
     public List<EventResponse> getAllEvents() {
         return eventRepository.findAll().stream().map(EventResponse::from).toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<RegistrationResponse> getRegistrations(int eventId) {
+        List<EventRegistration> found = findEvent(eventId).getRegistrations();
+        Map<Integer, PaymentStatus> statuses = paymentStatuses(found);
+        return found.stream().map(r -> RegistrationResponse.from(r, statusOf(r, statuses))).toList();
+    }
+
+    /** Everything one user is registered for ("My events"). */
+    @Transactional(readOnly = true)
+    public List<MyEventResponse> getEventsOf(int userId) {
+        List<EventRegistration> found = eventRepository.findRegistrationsOf(userId);
+        Map<Integer, PaymentStatus> statuses = paymentStatuses(found);
+        return found.stream().map(r -> MyEventResponse.from(r, statusOf(r, statuses))).toList();
+    }
+
     // ---------------- helpers: the complexity the facade hides ----------------
 
-    private void payForTicket(EventRegistration registration, PaymentMethod method) {
+    private RegistrationResponse withPayment(EventRegistration r) {
+        return RegistrationResponse.from(r, statusOf(r, paymentStatuses(List.of(r))));
+    }
+
+    /** Ticket id -> payment status, in one query for the whole list. */
+    private Map<Integer, PaymentStatus> paymentStatuses(List<EventRegistration> registrations) {
+        List<Ticket> tickets = registrations.stream()
+                .map(EventRegistration::getTicket).filter(Objects::nonNull).toList();
+        return ticketPaymentRepository.findByTicketIn(tickets).stream()
+                .collect(Collectors.toMap(p -> p.getTicket().getTicketID(), Payment::getStatus));
+    }
+
+    /** Null for a free event, which has no ticket. */
+    private static PaymentStatus statusOf(EventRegistration r, Map<Integer, PaymentStatus> statuses) {
+        return r.getTicket() == null ? null : statuses.get(r.getTicket().getTicketID());
+    }
+
+    private void payForTicket(EventRegistration registration, PaymentMethod method,
+                              String cardToken, String cardLastFour) {
         if (method == null) {
             throw new IllegalArgumentException("paymentMethod is required for a ticketed event");
         }
@@ -143,10 +214,16 @@ public class EventServiceFacade {
         payment.setTicket(registration.issueTicket()); // also copies the price into amount
         payment.setParticularEvent(registration.getEvent());
         payment.setPaymentMethod(method);
-        payment.setMethod(strategyFor(method));
+        PaymentStrategy strategy = strategyFor(payment);
+        if (strategy instanceof CardPayment card) {
+            card.setCardToken(cardToken);
+            card.setCardLastFour(cardLastFour);
+            payment.setCardLastFour(card.getCardLastFour());
+        }
+        payment.setMethod(strategy);
         payment.attach(registration.getAttendee());
         if (!payment.process()) {
-            throw new IllegalArgumentException("payment was not completed");
+            throw new PaymentFailedException();
         }
         ticketPaymentRepository.save(payment);
     }
@@ -158,13 +235,17 @@ public class EventServiceFacade {
 
     /** The strategy is @Transient, so rebuild it before a loaded payment can refund. */
     private TicketPayment restore(TicketPayment payment) {
-        payment.setMethod(strategyFor(payment.getPaymentMethod()));
+        payment.setMethod(strategyFor(payment));
         return payment;
     }
 
-    private PaymentStrategy strategyFor(PaymentMethod method) {
-        return switch (method) {
-            case CARD -> new CardPayment();
+    private PaymentStrategy strategyFor(Payment payment) {
+        return switch (payment.getPaymentMethod()) {
+            case CARD -> {
+                CardPayment card = new CardPayment(gateway);
+                card.setTransactionRef(payment.getTransactionRef()); // null until it is paid
+                yield card;
+            }
             case CASH -> new CashPayment();
             case CHECK -> new CheckPayment();
         };

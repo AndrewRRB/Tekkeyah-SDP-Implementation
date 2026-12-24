@@ -1,5 +1,6 @@
 package com.tekkeyah.controller;
 
+import com.tekkeyah.model.DTO.BeneficiaryOption;
 import com.tekkeyah.model.DTO.DonationRequest;
 import com.tekkeyah.model.DTO.DonationResponse;
 import com.tekkeyah.model.DTO.TaxDocumentRequest;
@@ -35,6 +36,7 @@ import java.util.List;
  *   POST /api/donations/meal                 make a meal donation
  *   POST /api/donations/in-kind              make an in-kind donation
  *   GET  /api/donations/history?donorId=     donor's donations, newest first
+ *   GET  /api/donations/beneficiaries        who a donation can be directed to
  *   GET  /api/donations/{id}/receipt         rendered receipt, as a download
  *   POST /api/donations/tax-documents        issue the yearly tax document
  *
@@ -87,6 +89,12 @@ public class DonationController {
             @RequestParam int donorId) {
         requireOwner(token, donorId);
         return facade.getHistory(donorId);
+    }
+
+    @GetMapping("/beneficiaries")
+    public List<BeneficiaryOption> beneficiaries(@RequestHeader(value = "Authorization", required = false) String token) {
+        requireOwner(token, null); // any logged-in user; 401 otherwise
+        return facade.getBeneficiaries();
     }
 
     @GetMapping(value = "/{donationId}/receipt", produces = MediaType.TEXT_PLAIN_VALUE)

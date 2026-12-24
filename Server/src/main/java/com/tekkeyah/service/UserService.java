@@ -1,6 +1,7 @@
 package com.tekkeyah.service;
 
 import com.tekkeyah.model.DTO.UserResponse;
+import com.tekkeyah.model.entity.Admin;
 import com.tekkeyah.model.entity.User;
 import com.tekkeyah.model.enums.NotificationChannel;
 import com.tekkeyah.model.enums.Skill;

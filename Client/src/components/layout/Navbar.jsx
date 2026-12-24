@@ -38,9 +38,14 @@ export default function Navbar({ user }) {
           >
             Explore Causes
           </NavLink>
-          <a href="#events" className="tk-navbar__link">
+          <NavLink
+            to="/events"
+            className={({ isActive }) =>
+              `tk-navbar__link ${isActive ? 'tk-navbar__link--active' : ''}`
+            }
+          >
             Community Events
-          </a>
+          </NavLink>
           <a href="#charter" className="tk-navbar__link">
             Our Promise
           </a>

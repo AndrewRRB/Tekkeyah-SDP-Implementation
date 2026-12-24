@@ -16,7 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Year;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -109,6 +111,19 @@ class DonationControllerTest {
         mvc.perform(post("/api/donations/tax-documents").header(HttpHeaders.AUTHORIZATION, token).contentType(MediaType.APPLICATION_JSON)
                         .content(json("{'donorId':" + donorId + ",'year':" + year + "}")))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    void beneficiariesAreListedByNameForLoggedInUsersOnly() throws Exception {
+        mvc.perform(get("/api/donations/beneficiaries").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].userId", hasItem(beneficiaryId)))
+                .andExpect(jsonPath("$[*].userId", not(hasItem(donorId))))
+                .andExpect(jsonPath("$[?(@.userId == " + beneficiaryId + ")].name", hasItem("Beneficiary Bassem")))
+                .andExpect(jsonPath("$[*].email").doesNotExist());
+
+        mvc.perform(get("/api/donations/beneficiaries"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

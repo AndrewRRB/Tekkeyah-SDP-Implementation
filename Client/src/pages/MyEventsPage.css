@@ -1,0 +1,8 @@
+.tk-my-events__section + .tk-my-events__section {
+  margin-top: 2.5rem;
+}
+
+.tk-my-events__heading {
+  margin-bottom: 1rem;
+  font-size: 1.2rem;
+}

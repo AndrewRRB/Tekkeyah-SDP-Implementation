@@ -2,9 +2,11 @@ package com.tekkeyah.service;
 
 import com.tekkeyah.exception.PaymentFailedException;
 import com.tekkeyah.exception.ResourceNotFoundException;
+import com.tekkeyah.model.DTO.BeneficiaryOption;
 import com.tekkeyah.model.DTO.DonationRequest;
 import com.tekkeyah.model.DTO.DonationResponse;
 import com.tekkeyah.model.DTO.TaxDocumentResponse;
+import com.tekkeyah.model.DTO.UserResponse;
 import com.tekkeyah.model.entity.BeneficiaryProfile;
 import com.tekkeyah.model.entity.Donation;
 import com.tekkeyah.model.entity.DonationPayment;
@@ -16,9 +18,12 @@ import com.tekkeyah.model.entity.TaxDocument;
 import com.tekkeyah.model.entity.User;
 import com.tekkeyah.model.enums.DonationType;
 import com.tekkeyah.model.enums.PaymentMethod;
+import com.tekkeyah.pattern.adapter.PaymentGateway;
 import com.tekkeyah.pattern.factory.DonationCreator;
 import com.tekkeyah.pattern.factory.DonationPaymentCreator;
 import com.tekkeyah.pattern.factory.PaymentCreator;
+import com.tekkeyah.pattern.strategy.CardPayment;
+import com.tekkeyah.pattern.strategy.PaymentStrategy;
 import com.tekkeyah.repository.DonationRepository;
 import com.tekkeyah.repository.DonorProfileRepository;
 import com.tekkeyah.repository.TaxDocumentRepository;
@@ -71,17 +76,20 @@ public class DonationServiceFacade {
     private final DonationRepository donations;
     private final TaxDocumentRepository taxDocuments;
     private final PaymentCreator donationCheckout;
+    private final PaymentGateway gateway;
 
     public DonationServiceFacade(UserService users,
                                  DonorProfileRepository donors,
                                  DonationRepository donations,
                                  TaxDocumentRepository taxDocuments,
-                                 DonationPaymentCreator donationCheckout) {
+                                 DonationPaymentCreator donationCheckout,
+                                 PaymentGateway gateway) {
         this.users = users;
         this.donors = donors;
         this.donations = donations;
         this.taxDocuments = taxDocuments;
         this.donationCheckout = donationCheckout;
+        this.gateway = gateway;
     }
 
     // ------------------------------- donate --------------------------------
@@ -129,6 +137,15 @@ public class DonationServiceFacade {
             throw new ResourceNotFoundException("donation " + donationId + " has no receipt");
         }
         return r.generate();
+    }
+
+    /** Users a donation can be directed to (their id is DonationRequest.beneficiaryId). */
+    @Transactional(readOnly = true)
+    public List<BeneficiaryOption> getBeneficiaries() {
+        return users.getAllUsers().stream()
+                .filter(UserResponse::beneficiary)
+                .map(u -> new BeneficiaryOption(u.id(), u.name()))
+                .toList();
     }
 
     // ---------------------------- tax document -----------------------------
@@ -180,10 +197,22 @@ public class DonationServiceFacade {
             throw new IllegalArgumentException("amount must be greater than 0");
         }
         PaymentMethod method = PaymentMethod.from(req.paymentMethod());
-        Payment p = donationCheckout.checkout(req.amount(), method.getStrategy());
+        PaymentStrategy strategy = method == PaymentMethod.CARD ? cardFrom(req) : method.getStrategy();
+        Payment p = donationCheckout.checkout(req.amount(), strategy);
+        p.setPaymentMethod(method); // this and the digits are saved when the transaction ends
+        if (strategy instanceof CardPayment card) {
+            p.setCardLastFour(card.getCardLastFour());
+        }
         if (p.getStatus() != PaymentStatus.COMPLETED) {
-            throw new PaymentFailedException("payment by " + method + " was " + p.getStatus());
+            throw new PaymentFailedException();
         }
         return (DonationPayment) p;
+    }
+
+    private CardPayment cardFrom(DonationRequest req) {
+        CardPayment card = new CardPayment(gateway);
+        card.setCardToken(req.cardToken());
+        card.setCardLastFour(req.cardLastFour());
+        return card;
     }
 }

@@ -38,7 +38,11 @@ public class EventRegistration {
         this.registeredAt = LocalDateTime.now();
     }
 
+    /** Only before the event starts, so nobody is refunded for an event that took place. */
     public void cancel() {
+        if (event.getStatus() != EventStatus.SCHEDULED) {
+            throw new IllegalStateException("Cannot cancel a registration: event is " + event.getStatus());
+        }
         event.getAttendees().remove(attendee);
         event.getRegistrations().remove(this);
     }

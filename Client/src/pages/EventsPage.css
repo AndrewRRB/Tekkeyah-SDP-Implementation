@@ -1,0 +1,50 @@
+.tk-events-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.tk-events-manage-link {
+  padding: 0.6rem 1.1rem;
+  border: 1.5px solid var(--tk-green-600);
+  border-radius: var(--tk-radius-md);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--tk-green-700);
+}
+
+.tk-events-manage-link:hover {
+  background-color: var(--tk-green-50);
+}
+
+.tk-events-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.tk-events-filter {
+  padding: 0.5rem 1rem;
+  border-radius: var(--tk-radius-full);
+  background-color: var(--tk-surface-card);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--tk-text-secondary);
+}
+
+.tk-events-filter:hover {
+  background-color: var(--tk-green-50);
+}
+
+.tk-events-filter--active,
+.tk-events-filter--active:hover {
+  background-color: var(--tk-green-800);
+  color: var(--tk-text-inverse);
+}
+
+.tk-events-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 1.25rem;
+}
