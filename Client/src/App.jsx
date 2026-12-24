@@ -5,6 +5,7 @@ import AuthPage from './pages/AuthPage';
 import GivingHubPage from './pages/GivingHubPage';
 import NotFoundPage from './pages/NotFoundPage';
 import AccountSettingsPage from './pages/AccountSettingsPage';
+import AdminPage from './pages/AdminPage';
 import EventsPage from './pages/EventsPage';
 import MyEventsPage from './pages/MyEventsPage';
 import EventDetailsPage from './pages/EventDetailsPage';
@@ -56,6 +57,10 @@ export default function App() {
             )
           }
         />
+        <Route path="/admin" element={<Navigate to="/admin/lookups" replace />} />
+        <Route
+          path="/admin/:section"
+          element={user?.admin ? <AdminPage user={user} /> : <Navigate to={user ? '/' : '/auth'} replace />}
         <Route path="/events" element={<EventsPage user={user} />} />
         <Route
           path="/my-events"

@@ -1,0 +1,366 @@
+.tk-admin-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: var(--tk-surface-page);
+}
+
+.tk-admin-main {
+  flex-grow: 1;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 5rem;
+}
+
+.tk-admin-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-bottom: 1.5rem;
+}
+
+.tk-admin-header__actions {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.tk-admin-title {
+  font-size: clamp(1.7rem, 3vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--tk-green-900);
+}
+
+.tk-admin-subtitle {
+  margin-top: 0.35rem;
+  color: var(--tk-text-secondary);
+}
+
+.tk-admin-muted {
+  font-size: 0.9rem;
+  color: var(--tk-text-muted);
+}
+
+.tk-admin-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Sections */
+.tk-admin-tabs {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--tk-border-light);
+}
+
+.tk-admin-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.7rem 0.1rem;
+  margin-bottom: -1px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--tk-text-muted);
+  border-bottom: 3px solid transparent;
+}
+
+.tk-admin-tab:hover {
+  color: var(--tk-green-950);
+}
+
+.tk-admin-tab--active {
+  color: var(--tk-green-950);
+  border-bottom-color: var(--tk-green-800);
+}
+
+/* Result of the last action. The height is kept so the page does not jump. */
+.tk-admin-notice-area {
+  min-height: 2.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.tk-admin-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 1rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  color: var(--tk-status-success-text);
+  background-color: var(--tk-status-success-bg);
+  border-radius: var(--tk-radius-md);
+}
+
+.tk-admin-notice--error {
+  color: var(--tk-status-danger-text);
+  background-color: var(--tk-status-danger-bg);
+}
+
+.tk-admin-notice__undo {
+  font-size: inherit;
+  font-weight: 800;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tk-admin-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  align-items: start;
+  gap: 1.25rem;
+}
+
+/* Recent actions */
+.tk-admin-history__title {
+  margin-bottom: 0.75rem;
+  font-size: 1.05rem;
+}
+
+.tk-admin-history__list {
+  max-height: 26rem;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.tk-admin-history__item {
+  padding: 0.6rem 0;
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+  border-top: 1px solid var(--tk-border-light);
+}
+
+.tk-admin-history__item:first-child {
+  border-top: none;
+}
+
+.tk-admin-history__item span {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--tk-text-muted);
+}
+
+.tk-admin-history__item--undone {
+  color: var(--tk-text-muted);
+}
+
+/* Lookup tables */
+.tk-lookups {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.tk-lookups__tables {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 1rem 0.75rem;
+  background-color: var(--tk-surface-card-subtle);
+  border-right: 1px solid var(--tk-border-light);
+}
+
+.tk-lookups__table-btn {
+  padding: 0.6rem 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: left;
+  color: var(--tk-text-secondary);
+  border-radius: var(--tk-radius-sm);
+}
+
+.tk-lookups__table-btn:hover {
+  background-color: var(--tk-green-50);
+}
+
+.tk-lookups__table-btn--active,
+.tk-lookups__table-btn--active:hover {
+  font-weight: 800;
+  color: var(--tk-green-950);
+  background-color: var(--tk-green-100);
+}
+
+.tk-lookups__content {
+  min-width: 0;
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.tk-lookups__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.tk-lookups__title {
+  font-size: 1.25rem;
+}
+
+/* Tables */
+.tk-admin-table-wrap {
+  overflow-x: auto;
+}
+
+.tk-admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.tk-admin-table th {
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--tk-text-muted);
+}
+
+.tk-admin-table td {
+  padding: 0.7rem 0.75rem 0.7rem 0;
+  vertical-align: middle;
+  border-top: 1px solid var(--tk-border-light);
+}
+
+.tk-admin-table td:first-child {
+  min-width: 150px;
+}
+
+.tk-admin-table__desc {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--tk-text-muted);
+}
+
+.tk-admin-table__row--inactive td {
+  color: var(--tk-text-muted);
+}
+
+.tk-admin-table .tk-admin-table__actions {
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tk-admin-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  color: var(--tk-text-secondary);
+  border-radius: var(--tk-radius-sm);
+}
+
+.tk-admin-icon-btn:hover:not(:disabled) {
+  background-color: var(--tk-green-100);
+}
+
+.tk-admin-icon-btn--danger:hover:not(:disabled) {
+  color: var(--tk-status-danger-text);
+  background-color: var(--tk-status-danger-bg);
+}
+
+.tk-admin-icon-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.tk-admin-tab:focus-visible,
+.tk-admin-icon-btn:focus-visible,
+.tk-admin-notice__undo:focus-visible,
+.tk-lookups__table-btn:focus-visible {
+  outline: 2px solid var(--tk-green-700);
+  outline-offset: 2px;
+}
+
+/* Add / edit form */
+.tk-lookup-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.tk-lookup-form__field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.tk-lookup-form__field input,
+.tk-lookup-form__field select {
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  color: var(--tk-text-primary);
+  background-color: var(--tk-surface-inset);
+  border: 1px solid var(--tk-border-light);
+  border-radius: var(--tk-radius-md);
+}
+
+.tk-lookup-form__field input:focus,
+.tk-lookup-form__field select:focus {
+  outline: 2px solid var(--tk-green-600);
+  outline-offset: 0;
+}
+
+.tk-lookup-form__check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.tk-lookup-form__check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--tk-green-800);
+}
+
+.tk-lookup-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+@media (max-width: 1200px) {
+  .tk-admin-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .tk-admin-main {
+    padding: 1.75rem 1rem 3rem;
+  }
+
+  .tk-lookups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tk-lookups__tables {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 0.6rem;
+    border-right: none;
+    border-bottom: 1px solid var(--tk-border-light);
+  }
+
+  .tk-lookups__content {
+    padding: 1rem;
+  }
+}
