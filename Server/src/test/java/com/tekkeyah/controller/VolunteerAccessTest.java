@@ -94,6 +94,42 @@ class VolunteerAccessTest {
     }
 
     @Test
+    void aShiftShowsThatItsEventWasCancelledAndRefunded() throws Exception {
+        int paid = createEventWithShift(20, "2099-03-01");
+        int free = createEventWithShift(0, "2099-04-01");
+        call(POST, "/api/events/" + paid + "/registrations", mona, "{\"userId\":" + monaId + ",\"paymentMethod\":\"CASH\"}")
+                .andExpect(status().isCreated());
+        call(POST, "/api/events/" + free + "/registrations", mona, "{\"userId\":" + monaId + "}")
+                .andExpect(status().isCreated());
+
+        String shifts = "/api/volunteers/" + monaId + "/shifts";
+        call(GET, shifts, mona, "").andExpect(jsonPath("$[0].cancelled").value(false))
+                .andExpect(jsonPath("$[0].paymentStatus").value("COMPLETED"));
+
+        call(PUT, "/api/events/" + paid + "/cancel", admin, "{}").andExpect(status().isOk());
+        call(PUT, "/api/events/" + free + "/cancel", admin, "{}").andExpect(status().isOk());
+        call(GET, shifts, mona, "")
+                .andExpect(jsonPath("$[0].cancelled").value(true))
+                .andExpect(jsonPath("$[0].paymentStatus").value("REFUNDED"))
+                .andExpect(jsonPath("$[1].cancelled").value(true))
+                .andExpect(jsonPath("$[1].paymentStatus").isEmpty());
+    }
+
+    /** A workshop on that day, with one task that Mona signed up for. */
+    private int createEventWithShift(double price, String day) throws Exception {
+        int event = JsonPath.read(call(POST, "/api/events", admin, """
+                {"type":"WORKSHOP","title":"Baking","capacity":5,"ticketPrice":%s,"fundTarget":0,"topic":"Bread","instructor":"Sara",
+                 "startDateTime":"%sT10:00","endDateTime":"%sT12:00"}""".formatted(price, day, day))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+        int task = JsonPath.read(call(POST, "/api/tasks", admin,
+                "{\"title\":\"Help\",\"slots\":1,\"eventId\":" + event + "}")
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+        call(POST, "/api/tasks/" + task + "/signups", mona, "{\"volunteerUserId\":" + monaId + "}")
+                .andExpect(status().isCreated());
+        return event;
+    }
+
+    @Test
     void programsAreForAdmins() throws Exception {
         call(POST, "/api/programs", mona, "{\"name\":\"Parcels\"}").andExpect(status().isForbidden());
         call(GET, "/api/distributions", mona, "").andExpect(status().isForbidden());

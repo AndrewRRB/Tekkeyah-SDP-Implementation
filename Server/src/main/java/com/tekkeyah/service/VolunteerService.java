@@ -2,6 +2,7 @@ package com.tekkeyah.service;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -14,10 +15,14 @@ import com.tekkeyah.model.DTO.ShiftResponse;
 import com.tekkeyah.model.DTO.SkillsUpdateResponse;
 import com.tekkeyah.model.DTO.TaskResponse;
 import com.tekkeyah.model.DTO.VolunteerResponse;
+import com.tekkeyah.model.entity.Event;
+import com.tekkeyah.model.entity.PaymentStatus;
 import com.tekkeyah.model.entity.Task;
 import com.tekkeyah.model.entity.VolunteerProfile;
+import com.tekkeyah.model.entity.VolunteerShift;
 import com.tekkeyah.model.enums.Skill;
 import com.tekkeyah.model.lookup.LookupType;
+import com.tekkeyah.pattern.facade.EventServiceFacade;
 import com.tekkeyah.repository.TaskRepository;
 import com.tekkeyah.repository.VolunteerProfileRepository;
 
@@ -37,12 +42,14 @@ public class VolunteerService {
     private final VolunteerProfileRepository volunteers;
     private final TaskRepository tasks;
     private final LookupTableService lookups;
+    private final EventServiceFacade events;
 
     public VolunteerService(VolunteerProfileRepository volunteers, TaskRepository tasks,
-                            LookupTableService lookups) {
+                            LookupTableService lookups, EventServiceFacade events) {
         this.volunteers = volunteers;
         this.tasks = tasks;
         this.lookups = lookups;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -109,7 +116,20 @@ public class VolunteerService {
 
     @Transactional(readOnly = true)
     public List<ShiftResponse> findShifts(int userId) {
-        return load(userId).getShifts().stream().map(ShiftResponse::from).toList();
+        return load(userId).getShifts().stream().map(this::toShiftResponse).toList();
+    }
+
+    /** Adds the volunteer's own ticket payment, so a cancelled shift can show its refund. */
+    ShiftResponse toShiftResponse(VolunteerShift s) {
+        Event event = s.getTask().getEvent();
+        return ShiftResponse.from(s, event == null ? null : ticketStatus(event, s.getVolunteer().getUser().getUserID()));
+    }
+
+    private PaymentStatus ticketStatus(Event event, int userId) {
+        return events.getEventsOf(userId).stream()
+                .filter(mine -> mine.event().id() == event.getEventID())
+                .map(mine -> mine.registration().paymentStatus())
+                .filter(Objects::nonNull).findFirst().orElse(null);
     }
 
     VolunteerProfile load(int userId) {
