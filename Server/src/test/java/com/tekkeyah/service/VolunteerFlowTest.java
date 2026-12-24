@@ -19,7 +19,7 @@ import com.tekkeyah.model.DTO.DistributionResponse;
 import com.tekkeyah.model.DTO.LocationDto;
 import com.tekkeyah.model.DTO.MatchResponse;
 import com.tekkeyah.model.DTO.ShiftResponse;
-import com.tekkeyah.model.DTO.SignUpRequest;
+import com.tekkeyah.model.DTO.TaskSignUpRequest;
 import com.tekkeyah.model.DTO.TaskResponse;
 import com.tekkeyah.model.DTO.VolunteerResponse;
 import com.tekkeyah.model.entity.Workshop;
@@ -40,7 +40,7 @@ class VolunteerFlowTest {
     @Autowired private EventRepository events;
 
     private int volunteer(String name, double lat, double lon, Set<Skill> skills, Set<String> prefs) {
-        int id = users.createUser(name, name.toLowerCase() + System.nanoTime() + "@example.com", null,
+        int id = users.createUser(name, name.toLowerCase() + System.nanoTime() + "@example.com", null, null,
                 NotificationChannel.EMAIL).id();
         users.becomeVolunteer(id);
         volunteers.updateSkills(id, skills);
@@ -73,7 +73,7 @@ class VolunteerFlowTest {
         assertEquals("Volunteer, Driver, Cook", fanView.roleTitle());
         assertEquals(List.of(VolunteerRoleType.DRIVER, VolunteerRoleType.COOK), fanView.roles());
 
-        ShiftResponse shift = tasks.signUp(task.id(), new SignUpRequest(fan, null, null));
+        ShiftResponse shift = tasks.signUp(task.id(), new TaskSignUpRequest(fan, null, null));
         assertEquals(3.5, shift.hours());
         assertEquals(List.of(near), tasks.eligible(task.id(), null, null).stream().map(MatchResponse::userId).toList());
 
@@ -86,7 +86,7 @@ class VolunteerFlowTest {
     void losingASkillDropsTheVolunteerFromOpenTasks() {
         int cook = volunteer("Cook", 30.05, 31.33, Set.of(Skill.COOKING), Set.of());
         TaskResponse task = tasks.create(new CreateTaskRequest("Cook dinner", null, Set.of(Skill.COOKING), 1, null));
-        tasks.signUp(task.id(), new SignUpRequest(cook,
+        tasks.signUp(task.id(), new TaskSignUpRequest(cook,
                 LocalDateTime.now().plusDays(1), LocalDateTime.now().plusDays(1).plusHours(2)));
 
         List<Integer> dropped = volunteers.updateSkills(cook, Set.of(Skill.TEACHING)).droppedTaskIds();
@@ -98,9 +98,12 @@ class VolunteerFlowTest {
 
     @Test
     void distributionLogListsDistributionsByDate() {
-        int b = users.createUser("Ben", "ben" + System.nanoTime() + "@example.com", null, null).id();
+        int b = users.createUser("Ben", "ben" + System.nanoTime() + "@example.com", null, null, null).id();
         users.becomeBeneficiary(b);
         int program = programs.create("Food parcels").id();
+        // an admin has to verify a beneficiary before they can be enrolled
+        assertThrows(IllegalStateException.class, () -> programs.enroll(program, b));
+        users.findUser(b).getBeneficiaryProfile().setVerified(true);
         programs.enroll(program, b);
 
         programs.distribute(program, new DistributionRequest(b, "Parcel", 2.0, LocalDateTime.of(2027, 2, 1, 9, 0)));
@@ -110,7 +113,7 @@ class VolunteerFlowTest {
         assertEquals(2, log.size());
         assertTrue(log.get(0).distributedAt().isBefore(log.get(1).distributedAt()));
 
-        int notEnrolled = users.createUser("Other", "other" + System.nanoTime() + "@example.com", null, null).id();
+        int notEnrolled = users.createUser("Other", "other" + System.nanoTime() + "@example.com", null, null, null).id();
         users.becomeBeneficiary(notEnrolled);
         assertThrows(IllegalArgumentException.class, () -> programs.distribute(program,
                 new DistributionRequest(notEnrolled, "Parcel", 1.0, null)));

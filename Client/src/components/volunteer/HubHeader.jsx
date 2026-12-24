@@ -4,20 +4,25 @@ import './HubHeader.css';
 /**
  * Page header shared by the Volunteer Hub pages: title, subtitle, a pill tab
  * switcher (same look as the Giving Hub) and links between the three pages.
+ * The Task Board and Programs pages are for admins, so only admins see their links.
  */
-export default function HubHeader({ title, subtitle, tabs = [], activeTab, onTabChange }) {
+export default function HubHeader({ user, title, subtitle, tabs = [], activeTab, onTabChange }) {
   return (
     <div className="tk-hub-header">
       <nav className="tk-hub-header__pages" aria-label="Volunteer Hub pages">
         <NavLink end to="/volunteer-hub" className={({ isActive }) => `tk-hub-header__page ${isActive ? 'tk-hub-header__page--active' : ''}`}>
           My Volunteering
         </NavLink>
-        <NavLink to="/volunteer-hub/tasks" className={({ isActive }) => `tk-hub-header__page ${isActive ? 'tk-hub-header__page--active' : ''}`}>
-          Task Board
-        </NavLink>
-        <NavLink to="/volunteer-hub/programs" className={({ isActive }) => `tk-hub-header__page ${isActive ? 'tk-hub-header__page--active' : ''}`}>
-          Programs & Distributions
-        </NavLink>
+        {user?.admin && (
+          <>
+            <NavLink to="/volunteer-hub/tasks" className={({ isActive }) => `tk-hub-header__page ${isActive ? 'tk-hub-header__page--active' : ''}`}>
+              Task Board
+            </NavLink>
+            <NavLink to="/volunteer-hub/programs" className={({ isActive }) => `tk-hub-header__page ${isActive ? 'tk-hub-header__page--active' : ''}`}>
+              Programs & Distributions
+            </NavLink>
+          </>
+        )}
       </nav>
 
       <div className="tk-hub-header__row">

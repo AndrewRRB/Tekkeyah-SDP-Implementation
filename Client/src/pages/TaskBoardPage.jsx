@@ -8,7 +8,9 @@ import Button from '../components/common/Button';
 import EmptyState from '../components/common/EmptyState';
 import HubHeader from '../components/volunteer/HubHeader';
 import { volunteerService } from '../services/volunteerService';
-import { SKILLS, MATCHING_ORDERS, skillLabel, formatLocation } from '../data/volunteerPresets';
+import { eventService } from '../services/eventService';
+import { useVolunteerLookups } from '../hooks/useVolunteerLookups';
+import { MATCHING_ORDERS, skillLabel, formatLocation, formatDateTime } from '../data/volunteerPresets';
 import '../components/volunteer/VolunteerShared.css';
 import './TaskBoardPage.css';
 
@@ -40,6 +42,15 @@ export default function TaskBoardPage({ user }) {
   const [isNotifying, setIsNotifying] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [isCreating, setIsCreating] = useState(false);
+  const [events, setEvents] = useState([]); // events a new task can belong to
+  const { skills: skillOptions } = useVolunteerLookups();
+
+  // Events that have not finished yet, for the New Task form
+  useEffect(() => {
+    eventService.getEvents()
+      .then((list) => setEvents(list.filter((e) => e.status === 'SCHEDULED' || e.status === 'ONGOING')))
+      .catch(() => setEvents([]));
+  }, []);
 
   // Load tasks
   useEffect(() => {
@@ -160,6 +171,7 @@ export default function TaskBoardPage({ user }) {
       <main className="tk-vol-main">
         <div className="tk-vol-container">
           <HubHeader
+            user={user}
             title="Task Board"
             subtitle="Pick a task to see which volunteers can take it, ranked by the matching order you choose."
             tabs={tabs}
@@ -352,7 +364,8 @@ export default function TaskBoardPage({ user }) {
             <Card elevation="sm" padding="lg" className="tk-vol-fade tk-task-board__form-card">
               <h3 className="tk-vol-card__title">New task</h3>
               <p className="tk-vol-card__subtitle">
-                Volunteers need every required skill to be matched to the task.
+                Volunteers need at least one of the required skills to be matched to the task.
+                A task linked to an event takes its time and type from that event.
               </p>
               <form onSubmit={handleCreate}>
                 <div className="tk-vol-section">
@@ -362,8 +375,15 @@ export default function TaskBoardPage({ user }) {
                       <input className="tk-vol-input" required value={form.title} onChange={setField('title')} />
                     </label>
                     <label className="tk-vol-field">
-                      <span className="tk-vol-field__label">Event ID (optional)</span>
-                      <input className="tk-vol-input" type="number" min="1" value={form.eventId} onChange={setField('eventId')} />
+                      <span className="tk-vol-field__label">Event (optional)</span>
+                      <select className="tk-vol-input" value={form.eventId} onChange={setField('eventId')}>
+                        <option value="">No event</option>
+                        {events.map((ev) => (
+                          <option key={ev.id} value={ev.id}>
+                            {ev.title} ({ev.type}, {formatDateTime(ev.startDateTime)})
+                          </option>
+                        ))}
+                      </select>
                     </label>
                     <label className="tk-vol-field">
                       <span className="tk-vol-field__label">Volunteers needed</span>
@@ -375,14 +395,14 @@ export default function TaskBoardPage({ user }) {
                 <div className="tk-vol-section">
                   <span className="tk-vol-section__label">Required skills</span>
                   <div className="tk-vol-chips">
-                    {SKILLS.map((s) => (
+                    {skillOptions.map((s) => (
                       <button
                         key={s.value}
                         type="button"
                         className={`tk-vol-chip ${form.requiredSkills.includes(s.value) ? 'tk-vol-chip--active' : ''}`}
                         onClick={() => toggleSkill(s.value)}
                       >
-                        {s.label}
+                        {s.name}
                       </button>
                     ))}
                   </div>

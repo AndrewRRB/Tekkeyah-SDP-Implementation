@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -16,8 +17,9 @@ import org.springframework.web.bind.annotation.RestController;
 import com.tekkeyah.model.DTO.CreateTaskRequest;
 import com.tekkeyah.model.DTO.MatchResponse;
 import com.tekkeyah.model.DTO.ShiftResponse;
-import com.tekkeyah.model.DTO.SignUpRequest;
+import com.tekkeyah.model.DTO.TaskSignUpRequest;
 import com.tekkeyah.model.DTO.TaskResponse;
+import com.tekkeyah.service.AuthService;
 import com.tekkeyah.service.TaskService;
 
 /**
@@ -33,59 +35,93 @@ import com.tekkeyah.service.TaskService;
  *   POST   /api/tasks/{id}/signups                  {"volunteerUserId", "start", "end"}
  *   DELETE /api/tasks/{id}/signups/{userId}         leave the task
  *   POST   /api/tasks/{id}/complete                 complete + log hours
+ *
+ * ACCESS: creating, ranking, notifying and completing are for admins.
+ * Listing needs a login. Signing up / leaving needs that volunteer's own
+ * login (or an admin's). No token -> 401, not allowed -> 403.
  * ============================================================================
  */
 @RestController
 @RequestMapping("/api/tasks")
 public class TaskController {
 
-    private final TaskService service;
+    private static final String AUTH = "Authorization";
 
-    public TaskController(TaskService service) {
+    private final TaskService service;
+    private final AuthService authService;
+
+    public TaskController(TaskService service, AuthService authService) {
         this.service = service;
+        this.authService = authService;
     }
 
     @PostMapping
-    public ResponseEntity<TaskResponse> create(@RequestBody CreateTaskRequest req) {
+    public ResponseEntity<TaskResponse> create(@RequestHeader(value = AUTH, required = false) String token,
+                                               @RequestBody CreateTaskRequest req) {
+        authService.currentAdmin(token);
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(req));
     }
 
     @GetMapping
-    public List<TaskResponse> all(@RequestParam(defaultValue = "false") boolean open) {
+    public List<TaskResponse> all(@RequestHeader(value = AUTH, required = false) String token,
+                                  @RequestParam(defaultValue = "false") boolean open) {
+        requireLogin(token);
         return service.findAll(open);
     }
 
     @GetMapping("/{id}")
-    public TaskResponse one(@PathVariable int id) {
+    public TaskResponse one(@RequestHeader(value = AUTH, required = false) String token, @PathVariable int id) {
+        requireLogin(token);
         return service.find(id);
     }
 
     @GetMapping("/{id}/eligible")
-    public List<MatchResponse> eligible(@PathVariable int id,
+    public List<MatchResponse> eligible(@RequestHeader(value = AUTH, required = false) String token,
+                                        @PathVariable int id,
                                         @RequestParam(required = false) String order,
                                         @RequestParam(required = false) Double maxKm) {
+        authService.currentAdmin(token);
         return service.eligible(id, order, maxKm);
     }
 
     @PostMapping("/{id}/notify")
-    public List<MatchResponse> notifyVolunteers(@PathVariable int id,
+    public List<MatchResponse> notifyVolunteers(@RequestHeader(value = AUTH, required = false) String token,
+                                                @PathVariable int id,
                                                 @RequestParam(required = false) String order,
                                                 @RequestParam(required = false) Double maxKm) {
+        authService.currentAdmin(token);
         return service.notifyVolunteers(id, order, maxKm);
     }
 
     @PostMapping("/{id}/signups")
-    public ResponseEntity<ShiftResponse> signUp(@PathVariable int id, @RequestBody SignUpRequest req) {
+    public ResponseEntity<ShiftResponse> signUp(@RequestHeader(value = AUTH, required = false) String token,
+                                                @PathVariable int id, @RequestBody TaskSignUpRequest req) {
+        if (req == null || req.volunteerUserId() == null) {
+            throw new IllegalArgumentException("volunteerUserId is required");
+        }
+        requireOwner(token, req.volunteerUserId());
         return ResponseEntity.status(HttpStatus.CREATED).body(service.signUp(id, req));
     }
 
     @DeleteMapping("/{id}/signups/{userId}")
-    public TaskResponse leave(@PathVariable int id, @PathVariable int userId) {
+    public TaskResponse leave(@RequestHeader(value = AUTH, required = false) String token, @PathVariable int id, @PathVariable int userId) {
+        requireOwner(token, userId);
         return service.unassign(id, userId);
     }
 
     @PostMapping("/{id}/complete")
-    public TaskResponse complete(@PathVariable int id) {
+    public TaskResponse complete(@RequestHeader(value = AUTH, required = false) String token, @PathVariable int id) {
+        authService.currentAdmin(token);
         return service.complete(id);
+    }
+
+    /** 401 when not logged in. */
+    private void requireLogin(String token) {
+        authService.userServiceFor(token);
+    }
+
+    /** 401 when not logged in, 403 for another user's id (an admin may use any). */
+    private void requireOwner(String token, int userId) {
+        authService.userServiceFor(token).findUser(userId);
     }
 }
