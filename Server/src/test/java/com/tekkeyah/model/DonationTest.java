@@ -3,6 +3,7 @@ package com.tekkeyah.model;
 import com.tekkeyah.model.DTO.DonationRequest;
 import com.tekkeyah.model.entity.Donation;
 import com.tekkeyah.model.entity.DonationPayment;
+import com.tekkeyah.model.entity.DonationType;
 import com.tekkeyah.model.entity.DonorProfile;
 import com.tekkeyah.model.entity.InKindDonation;
 import com.tekkeyah.model.entity.MealDonation;
@@ -10,7 +11,6 @@ import com.tekkeyah.model.entity.MonetaryDonation;
 import com.tekkeyah.model.entity.Receipt;
 import com.tekkeyah.model.entity.TaxDocument;
 import com.tekkeyah.model.entity.User;
-import com.tekkeyah.model.enums.DonationType;
 import com.tekkeyah.model.enums.PaymentMethod;
 import com.tekkeyah.pattern.factory.DonationCreator;
 import com.tekkeyah.pattern.factory.InKindDonationCreator;
@@ -40,6 +40,10 @@ class DonationTest {
         return new User(name, name.toLowerCase() + "@example.com", null, null).becomeDonor();
     }
 
+    private static DonationType type(String kind, boolean requiresPayment) {
+        return new DonationType(kind, kind, null, requiresPayment);
+    }
+
     // ---------------------------- Factory Method ---------------------------
 
     @Test
@@ -52,11 +56,10 @@ class DonationTest {
     @Test
     void donationTypePicksTheMatchingCreator() {
         DonationRequest req = new DonationRequest(1, null, 75.0, "CARD", "Soup", 4.0, 60.0, List.of("Heater"), 90.0);
-        assertInstanceOf(MonetaryDonationCreator.class, DonationType.MONETARY.getCreator(req, paidPayment(75)));
-        assertInstanceOf(MealDonationCreator.class, DonationType.MEAL.getCreator(req, null));
-        assertInstanceOf(InKindDonationCreator.class, DonationType.IN_KIND.getCreator(req, null));
-        assertTrue(DonationType.MONETARY.requiresPayment());
-        assertFalse(DonationType.MEAL.requiresPayment());
+        assertInstanceOf(MonetaryDonationCreator.class, type(DonationType.MONETARY, true).getCreator(req, paidPayment(75)));
+        assertInstanceOf(MealDonationCreator.class, type(DonationType.MEAL, false).getCreator(req, null));
+        assertInstanceOf(InKindDonationCreator.class, type(DonationType.IN_KIND, false).getCreator(req, null));
+        assertThrows(IllegalStateException.class, () -> type("CRYPTO", false).getCreator(req, null));
     }
 
     @Test

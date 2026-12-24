@@ -10,13 +10,13 @@ import com.tekkeyah.model.DTO.UserResponse;
 import com.tekkeyah.model.entity.BeneficiaryProfile;
 import com.tekkeyah.model.entity.Donation;
 import com.tekkeyah.model.entity.DonationPayment;
+import com.tekkeyah.model.entity.DonationType;
 import com.tekkeyah.model.entity.DonorProfile;
 import com.tekkeyah.model.entity.Payment;
 import com.tekkeyah.model.entity.PaymentStatus;
 import com.tekkeyah.model.entity.Receipt;
 import com.tekkeyah.model.entity.TaxDocument;
 import com.tekkeyah.model.entity.User;
-import com.tekkeyah.model.enums.DonationType;
 import com.tekkeyah.model.enums.PaymentMethod;
 import com.tekkeyah.pattern.factory.DonationCreator;
 import com.tekkeyah.pattern.factory.DonationPaymentCreator;
@@ -73,23 +73,27 @@ public class DonationServiceFacade {
     private final DonationRepository donations;
     private final TaxDocumentRepository taxDocuments;
     private final PaymentCreator donationCheckout;
+    private final LookupTableService lookups;
 
     public DonationServiceFacade(UserService users,
                                  DonorProfileRepository donors,
                                  DonationRepository donations,
                                  TaxDocumentRepository taxDocuments,
-                                 DonationPaymentCreator donationCheckout) {
+                                 DonationPaymentCreator donationCheckout,
+                                 LookupTableService lookups) {
         this.users = users;
         this.donors = donors;
         this.donations = donations;
         this.taxDocuments = taxDocuments;
         this.donationCheckout = donationCheckout;
+        this.lookups = lookups;
     }
 
     // ------------------------------- donate --------------------------------
 
-    public DonationResponse donate(DonationType type, DonationRequest req) {
-        Objects.requireNonNull(type, "type is required");
+    /** kind is DonationType.MONETARY, MEAL or IN_KIND; the matching lookup row must be active. */
+    public DonationResponse donate(String kind, DonationRequest req) {
+        DonationType type = lookups.donationType(kind);
         if (req == null || req.donorId() == null) {
             throw new IllegalArgumentException("donorId is required");
         }
