@@ -143,7 +143,7 @@ export default function CardDetailsFields({ value, onChange, errors = {} }) {
 
       <p className="tk-card-fields__note">
         <Lock size={13} aria-hidden="true" />
-        <span>Only the card brand and last four digits are kept. The full number and code are never stored.</span>
+        <span>Your card number and security code never leave this page. We keep only the last four digits.</span>
       </p>
     </div>
   );

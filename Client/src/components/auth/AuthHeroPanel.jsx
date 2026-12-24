@@ -1,8 +1,11 @@
 import { HeartHandshake, ShieldCheck, Heart, Users, Sparkles } from 'lucide-react';
 import Badge from '../common/Badge';
+import { useLedgerStats } from '../../hooks/useLedgerStats';
 import './AuthHeroPanel.css';
 
 export default function AuthHeroPanel() {
+  const stats = useLedgerStats();
+
   return (
     <div className="tk-auth-hero">
       <div className="tk-auth-hero__overlay" />
@@ -44,14 +47,14 @@ export default function AuthHeroPanel() {
         {/* Real-time stats */}
         <div className="tk-auth-hero__stats">
           <div className="tk-auth-hero__stat-col">
-            <span className="tk-auth-hero__stat-label">MEALS SERVED</span>
-            <span className="tk-auth-hero__stat-val">142,850+</span>
-            <span className="tk-auth-hero__stat-note">100% Verified Distributed</span>
+            <span className="tk-auth-hero__stat-label">FOOD DONATED</span>
+            <span className="tk-auth-hero__stat-val">{stats.foodKg}</span>
+            <span className="tk-auth-hero__stat-note">Meal donations on record</span>
           </div>
           <div className="tk-auth-hero__stat-col">
             <span className="tk-auth-hero__stat-label">VOLUNTEERS</span>
-            <span className="tk-auth-hero__stat-val">3,420</span>
-            <span className="tk-auth-hero__stat-note">Across 14 City Hubs</span>
+            <span className="tk-auth-hero__stat-val">{stats.volunteers}</span>
+            <span className="tk-auth-hero__stat-note">Registered on Tekkeyah</span>
           </div>
         </div>
       </div>

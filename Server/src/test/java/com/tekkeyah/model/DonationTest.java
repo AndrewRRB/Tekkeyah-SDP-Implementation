@@ -17,6 +17,7 @@ import com.tekkeyah.pattern.factory.InKindDonationCreator;
 import com.tekkeyah.pattern.factory.MealDonationCreator;
 import com.tekkeyah.pattern.factory.MonetaryDonationCreator;
 import com.tekkeyah.pattern.observer.Subject;
+import com.tekkeyah.pattern.adapter.SandboxPaymentGateway;
 import com.tekkeyah.pattern.strategy.CardPayment;
 import com.tekkeyah.pattern.strategy.CashPayment;
 import org.junit.jupiter.api.Test;
@@ -31,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class DonationTest {
 
     private static DonationPayment paidPayment(double amount) {
-        DonationPayment p = new DonationPayment(amount, new CardPayment("4242"));
+        DonationPayment p = new DonationPayment(amount, new CardPayment(new SandboxPaymentGateway()));
         p.process();
         return p;
     }
@@ -51,7 +52,7 @@ class DonationTest {
 
     @Test
     void donationTypePicksTheMatchingCreator() {
-        DonationRequest req = new DonationRequest(1, null, 75.0, "CARD", "Soup", 4.0, 60.0, List.of("Heater"), 90.0);
+        DonationRequest req = new DonationRequest(1, null, 75.0, "CARD", "Soup", 4.0, 60.0, List.of("Heater"), 90.0, null, null, null);
         assertInstanceOf(MonetaryDonationCreator.class, DonationType.MONETARY.getCreator(req, paidPayment(75)));
         assertInstanceOf(MealDonationCreator.class, DonationType.MEAL.getCreator(req, null));
         assertInstanceOf(InKindDonationCreator.class, DonationType.IN_KIND.getCreator(req, null));

@@ -1,5 +1,6 @@
 package com.tekkeyah.service;
 
+import com.tekkeyah.exception.AccessDeniedException;
 import com.tekkeyah.exception.InvalidCredentialsException;
 import com.tekkeyah.exception.ResourceNotFoundException;
 import com.tekkeyah.exception.UnauthorizedException;
@@ -9,6 +10,7 @@ import com.tekkeyah.model.DTO.LoginRequest;
 import com.tekkeyah.model.DTO.ResetPasswordRequest;
 import com.tekkeyah.model.DTO.SignUpRequest;
 import com.tekkeyah.model.DTO.UserResponse;
+import com.tekkeyah.model.entity.Admin;
 import com.tekkeyah.model.entity.User;
 import com.tekkeyah.pattern.proxy.UserServiceProxy;
 import com.tekkeyah.security.LoginTokens;
@@ -109,9 +111,21 @@ public class AuthService {
     /** PROXY: the user service as the logged-in user may use it (401 when not logged in). */
     @Transactional(readOnly = true)
     public UserService userServiceFor(String token) {
+        return new UserServiceProxy(real, currentUser(token));
+    }
+
+    /** For admin-only actions: 401 when not logged in, 403 when logged in as anyone but an admin. */
+    @Transactional(readOnly = true)
+    public Admin currentAdmin(String token) {
+        if (currentUser(token) instanceof Admin admin) {
+            return admin;
+        }
+        throw new AccessDeniedException("only an admin can do this");
+    }
+
+    private User currentUser(String token) {
         try {
-            User currentUser = real.findUser(loginTokens.userIdFor(token));
-            return new UserServiceProxy(real, currentUser);
+            return real.findUser(loginTokens.userIdFor(token));
         } catch (ResourceNotFoundException e) {
             throw new UnauthorizedException("this account no longer exists");
         }

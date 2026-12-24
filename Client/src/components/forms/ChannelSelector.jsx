@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react';
 import { CHANNEL_OPTIONS } from '../../data/notificationChannels';
+import { useLookupOptions } from '../../hooks/useLookupOptions';
 import './ChannelSelector.css';
 
 /**
@@ -16,11 +17,13 @@ export default function ChannelSelector({
   legend,
   error,
 }) {
+  const options = useLookupOptions('NOTIFICATION_CHANNEL', CHANNEL_OPTIONS);
+
   return (
     <fieldset className={`tk-channels ${compact ? 'tk-channels--compact' : ''}`} disabled={disabled}>
       {legend && <legend className="tk-channels__legend">{legend}</legend>}
       <div className="tk-channels__grid">
-        {CHANNEL_OPTIONS.map(({ value: optionValue, title, icon: Icon, description }) => {
+        {options.map(({ value: optionValue, name: title, icon: Icon, description }) => {
           const checked = value === optionValue;
           return (
             <label

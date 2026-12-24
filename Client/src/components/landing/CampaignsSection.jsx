@@ -1,19 +1,37 @@
-import { useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Sparkles } from 'lucide-react';
 import Badge from '../common/Badge';
 import EmptyState from '../common/EmptyState';
 import CampaignCard from './CampaignCard';
-import { DEFAULT_CAMPAIGNS } from '../../data/campaignPresets';
+import { eventService } from '../../services/eventService';
 import './CampaignsSection.css';
 
-export default function CampaignsSection({ campaigns = DEFAULT_CAMPAIGNS }) {
+const MAX_CARDS = 4; // one row; the events page has the rest
+
+const FILTERS = [
+  { id: 'ALL', label: 'All Initiatives' },
+  { id: 'Fundraiser', label: 'Fundraisers' },
+  { id: 'Outreach', label: 'Outreach Days' },
+  { id: 'Workshop', label: 'Workshops' },
+];
+
+/** The next events, soonest first. */
+export default function CampaignsSection() {
+  const [events, setEvents] = useState(null); // null while loading
+  const [error, setError] = useState(null);
   const [activeFilter, setActiveFilter] = useState('ALL');
 
-  const filtered = campaigns.filter((item) => {
-    if (activeFilter === 'EMERGENCY') return item.category === 'EMERGENCY';
-    if (activeFilter === 'OUTREACH') return item.category === 'OUTREACH';
-    return true;
-  });
+  useEffect(() => {
+    eventService
+      .getUpcomingEvents()
+      .then(setEvents)
+      .catch((err) => setError(err.message));
+  }, []);
+
+  const visible = (events ?? [])
+    .filter((event) => activeFilter === 'ALL' || event.type === activeFilter)
+    .slice(0, MAX_CARDS);
 
   return (
     <section className="tk-campaigns-section" id="events">
@@ -28,55 +46,42 @@ export default function CampaignsSection({ campaigns = DEFAULT_CAMPAIGNS }) {
             </div>
             <h2 className="tk-campaigns-title">Featured Campaigns & Local Outreaches</h2>
             <p className="tk-campaigns-subtitle">
-              Choose how you make an immediate, tangible impact. Real-time updates with verified balance sheets.
+              Give to a fundraiser or reserve a seat at one of our next events.
             </p>
           </div>
 
-          {/* Filter Tabs */}
-          <div className="tk-campaigns-filters" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeFilter === 'ALL'}
-              className={`tk-campaigns-filter-btn ${activeFilter === 'ALL' ? 'tk-campaigns-filter-btn--active' : ''}`}
-              onClick={() => setActiveFilter('ALL')}
-            >
-              All Initiatives
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeFilter === 'EMERGENCY'}
-              className={`tk-campaigns-filter-btn ${activeFilter === 'EMERGENCY' ? 'tk-campaigns-filter-btn--active' : ''}`}
-              onClick={() => setActiveFilter('EMERGENCY')}
-            >
-              Emergency Drives
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeFilter === 'OUTREACH'}
-              className={`tk-campaigns-filter-btn ${activeFilter === 'OUTREACH' ? 'tk-campaigns-filter-btn--active' : ''}`}
-              onClick={() => setActiveFilter('OUTREACH')}
-            >
-              Outreach Days
-            </button>
+          {/* Filters */}
+          <div className="tk-campaigns-filters" role="group" aria-label="Filter by event type">
+            {FILTERS.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={activeFilter === id}
+                className={`tk-campaigns-filter-btn ${activeFilter === id ? 'tk-campaigns-filter-btn--active' : ''}`}
+                onClick={() => setActiveFilter(id)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
 
         {/* Content / Grid or Empty State */}
-        {filtered.length > 0 ? (
-          <div className="tk-campaigns-grid">
-            {filtered.map((item) => (
-              <CampaignCard key={item.id} campaign={item} />
-            ))}
-          </div>
-        ) : (
-          <EmptyState
-            title="No data exists"
-            description="There are currently no active initiatives matching this filter."
-          />
+        {error && (
+          <EmptyState title="Events could not be loaded" description="Please try again in a moment." />
         )}
+        {events && visible.length === 0 && (
+          <EmptyState title="Nothing planned yet" description="New events will appear here as soon as they are scheduled." />
+        )}
+        <div className="tk-campaigns-grid">
+          {visible.map((event) => (
+            <CampaignCard key={event.id} event={event} />
+          ))}
+        </div>
+
+        <Link to="/events" className="tk-campaigns-all">
+          See all community events <ArrowRight size={16} aria-hidden="true" />
+        </Link>
       </div>
     </section>
   );

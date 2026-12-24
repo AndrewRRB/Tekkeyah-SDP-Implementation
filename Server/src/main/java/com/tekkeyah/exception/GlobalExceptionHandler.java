@@ -23,11 +23,13 @@ import java.util.Map;
  *   - DuplicateResourceException     -> 409
  *   - InvalidCredentialsException    -> 401 (AuthService.login)
  *   - UnauthorizedException          -> 401 (no / unknown login token)
- *   - AccessDeniedException          -> 403 (UserServiceProxy refused the caller)
+ *   - AccessDeniedException          -> 403 (not the owner, or not an admin)
  *   - HttpMessageNotReadableException -> 400 (bad JSON / unknown enum value)
  *   - DataIntegrityViolationException -> 409 (a DB constraint refused the change)
  *   - IllegalArgumentException       -> 400 (bad input; thrown by UserService
  *                                      and by the model, e.g. Admin.grantPermission)
+ *   - IllegalStateException          -> 409 (valid input, wrong moment: e.g.
+ *                                      signing up for a full or completed task)
  *   - Applies to every controller automatically (UserController and the
  *     controllers other branches add later).
  * ============================================================================
@@ -48,11 +50,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidCredentialsException.class)
     public ResponseEntity<Map<String, String>> unauthorized(InvalidCredentialsException e) {
         return body(HttpStatus.UNAUTHORIZED, e.getMessage());
-    }
-
-    @ExceptionHandler(ForbiddenException.class)
-    public ResponseEntity<Map<String, String>> forbidden(ForbiddenException e) {
-        return body(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
     @ExceptionHandler(UnauthorizedException.class)

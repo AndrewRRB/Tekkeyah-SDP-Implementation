@@ -226,9 +226,31 @@
   white-space: nowrap;
 }
 
-@media (max-width: 900px) {
+/* Admins have one link more, so the row is tighter on small laptops */
+@media (max-width: 1240px) {
   .tk-navbar__links {
+    gap: 1rem;
+  }
+
+  .tk-navbar__profile-info,
+  .tk-navbar__profile-gear {
     display: none;
+  }
+}
+
+/* No room next to the brand: the links get a row of their own that scrolls sideways */
+@media (max-width: 1140px) {
+  .tk-navbar {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
+  .tk-navbar__links {
+    order: 1;
+    width: 100%;
+    overflow-x: auto;
+    gap: 1.5rem;
+    padding-bottom: 0.35rem;
   }
 }
 
