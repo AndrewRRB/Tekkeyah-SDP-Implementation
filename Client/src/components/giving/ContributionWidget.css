@@ -205,6 +205,10 @@
     transform 0.12s ease-out;
 }
 
+.tk-donate-payment-card svg {
+  flex-shrink: 0;
+}
+
 .tk-donate-payment-card:hover {
   border-color: var(--tk-green-400);
 }
@@ -235,7 +239,7 @@
   display: block;
   font-size: 0.78rem;
   color: var(--tk-text-muted);
-  white-space: nowrap;
+  white-space: normal; /* buttons keep their text on one line by default */
 }
 
 /* Submit */
