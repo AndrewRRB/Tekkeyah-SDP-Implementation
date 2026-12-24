@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * ============================================================================
@@ -16,7 +17,7 @@ import java.util.List;
  * PART    : LookupTableService, in the COMMAND box of the diagram
  * ----------------------------------------------------------------------------
  * Does the real work on the lookup tables. It knows nothing about commands,
- * undo or admins. Other modules may call findAll(...) to fill their drop-downs.
+ * undo or admins. The other modules call requireAvailable(...) before they use a value.
  * ============================================================================
  */
 @Service
@@ -60,6 +61,15 @@ public class LookupTableService {
     @Transactional(readOnly = true)
     public List<LookupEntry> findAll(String type, boolean includeInactive) {
         return repository.findByType(LookupType.from(type).getEntityClass(), includeInactive);
+    }
+
+    /** Stops the request with a 409 when the admin deactivated or deleted this kind of value. */
+    @Transactional(readOnly = true)
+    public void requireAvailable(LookupType type, String kind) {
+        if (repository.findByType(type.getEntityClass(), false).stream().noneMatch(e -> kind.equals(e.getKind()))) {
+            throw new IllegalStateException(type.getLabel() + " \"" + kind.toLowerCase(Locale.ROOT).replace('_', ' ')
+                    + "\" is not available right now");
+        }
     }
 
     /** An entry the admin can still see; deleted ones count as missing. */

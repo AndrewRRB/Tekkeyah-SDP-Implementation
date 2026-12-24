@@ -18,6 +18,7 @@ import com.tekkeyah.model.entity.TaxDocument;
 import com.tekkeyah.model.entity.User;
 import com.tekkeyah.model.enums.DonationType;
 import com.tekkeyah.model.enums.PaymentMethod;
+import com.tekkeyah.model.lookup.LookupType;
 import com.tekkeyah.pattern.adapter.PaymentGateway;
 import com.tekkeyah.pattern.factory.DonationCreator;
 import com.tekkeyah.pattern.factory.DonationPaymentCreator;
@@ -63,8 +64,8 @@ import java.util.Objects;
  *     calls generateReceipt() again in step 4.
  *   - The total is updated by DonorProfile.donate(), not by the facade
  *     writing donor.totalDonated.
- *   - Donors and beneficiaries are passed as user ids: there is no login yet,
- *     so the controller cannot take "the current user" from a session.
+ *   - Donors and beneficiaries are passed as user ids: the controller has
+ *     already checked them against the login token.
  * ============================================================================
  */
 @Service
@@ -77,19 +78,22 @@ public class DonationServiceFacade {
     private final TaxDocumentRepository taxDocuments;
     private final PaymentCreator donationCheckout;
     private final PaymentGateway gateway;
+    private final LookupTableService lookups;
 
     public DonationServiceFacade(UserService users,
                                  DonorProfileRepository donors,
                                  DonationRepository donations,
                                  TaxDocumentRepository taxDocuments,
                                  DonationPaymentCreator donationCheckout,
-                                 PaymentGateway gateway) {
+                                 PaymentGateway gateway,
+                                 LookupTableService lookups) {
         this.users = users;
         this.donors = donors;
         this.donations = donations;
         this.taxDocuments = taxDocuments;
         this.donationCheckout = donationCheckout;
         this.gateway = gateway;
+        this.lookups = lookups;
     }
 
     // ------------------------------- donate --------------------------------
@@ -99,6 +103,7 @@ public class DonationServiceFacade {
         if (req == null || req.donorId() == null) {
             throw new IllegalArgumentException("donorId is required");
         }
+        lookups.requireAvailable(LookupType.DONATION_TYPE, type.name());
         User user = users.findUser(req.donorId());
         DonorProfile donor = donorProfileOf(user);
         BeneficiaryProfile beneficiary = beneficiaryOf(req.beneficiaryId());
@@ -197,6 +202,7 @@ public class DonationServiceFacade {
             throw new IllegalArgumentException("amount must be greater than 0");
         }
         PaymentMethod method = PaymentMethod.from(req.paymentMethod());
+        lookups.requireAvailable(LookupType.PAYMENT_METHOD, method.name());
         PaymentStrategy strategy = method == PaymentMethod.CARD ? cardFrom(req) : method.getStrategy();
         Payment p = donationCheckout.checkout(req.amount(), strategy);
         p.setPaymentMethod(method); // this and the digits are saved when the transaction ends

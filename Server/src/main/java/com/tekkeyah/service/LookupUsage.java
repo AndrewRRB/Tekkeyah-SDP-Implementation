@@ -8,13 +8,9 @@ import com.tekkeyah.model.lookup.LookupEntry;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Component;
 
-import java.util.Arrays;
-import java.util.Locale;
-import java.util.Optional;
-
 /**
  * Answers "does any saved record still use this lookup value?". The other modules
- * store enums, so a value is matched to them by its kind (or by its name for skills).
+ * store enums, so a value is matched to them by its kind.
  * When a module starts pointing at a lookup row (e.g. Location -> City), add its
  * query to the matching case.
  */
@@ -35,9 +31,9 @@ public class LookupUsage {
                     PaymentMethod.valueOf(entry.getKind()));
             case PERMISSION -> exists("select count(a) from Admin a where :value member of a.permissions",
                     Permission.valueOf(entry.getKind()));
-            case SKILL -> skillNamed(entry.getName())
-                    .map(s -> exists("select count(v) from VolunteerProfile v where :value member of v.skills", s))
-                    .orElse(false);
+            case SKILL -> entry.getKind() != null
+                    && exists("select count(v) from VolunteerProfile v where :value member of v.skills",
+                    Skill.valueOf(entry.getKind()));
             case EVENT_TYPE -> hasRows(switch (entry.getKind()) {
                 case "FUNDRAISER" -> "Fundraiser";
                 case "OUTREACH" -> "Outreach";
@@ -50,11 +46,6 @@ public class LookupUsage {
             });
             case CITY, URGENCY_LEVEL -> false; // nothing stores these yet
         };
-    }
-
-    private static Optional<Skill> skillNamed(String name) {
-        String constant = name.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_");
-        return Arrays.stream(Skill.values()).filter(s -> s.name().equals(constant)).findFirst();
     }
 
     private boolean exists(String countQuery, Object value) {

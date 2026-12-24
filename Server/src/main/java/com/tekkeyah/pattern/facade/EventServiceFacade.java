@@ -8,18 +8,21 @@ import com.tekkeyah.model.DTO.MyEventResponse;
 import com.tekkeyah.model.DTO.RegistrationResponse;
 import com.tekkeyah.model.entity.*;
 import com.tekkeyah.model.enums.PaymentMethod;
+import com.tekkeyah.model.lookup.LookupType;
 import com.tekkeyah.pattern.adapter.PaymentGateway;
 import com.tekkeyah.pattern.factory.EventCreator;
 import com.tekkeyah.pattern.factory.TicketPaymentCreator;
 import com.tekkeyah.pattern.strategy.*;
 import com.tekkeyah.repository.EventRepository;
 import com.tekkeyah.repository.TicketPaymentRepository;
+import com.tekkeyah.service.LookupTableService;
 import com.tekkeyah.service.RealUserService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -40,19 +43,22 @@ public class EventServiceFacade {
     private final TicketPaymentRepository ticketPaymentRepository;
     private final RealUserService userService;
     private final PaymentGateway gateway;
+    private final LookupTableService lookups;
 
     public EventServiceFacade(Map<String, EventCreator> eventCreators,
                               TicketPaymentCreator paymentCreator,
                               EventRepository eventRepository,
                               TicketPaymentRepository ticketPaymentRepository,
                               RealUserService userService,
-                              PaymentGateway gateway) {
+                              PaymentGateway gateway,
+                              LookupTableService lookups) {
         this.eventCreators = eventCreators;
         this.paymentCreator = paymentCreator;
         this.eventRepository = eventRepository;
         this.ticketPaymentRepository = ticketPaymentRepository;
         this.userService = userService;
         this.gateway = gateway;
+        this.lookups = lookups;
     }
 
     /** Factory Method: pick the creator, run its template, fill in the details. */
@@ -63,7 +69,9 @@ public class EventServiceFacade {
         if (req.capacity() <= 0 || req.ticketPrice() < 0) {
             throw new IllegalArgumentException("capacity must be positive and ticketPrice not negative");
         }
-        Event event = creatorFor(req.type()).scheduleEvent();
+        EventCreator creator = creatorFor(req.type());
+        lookups.requireAvailable(LookupType.EVENT_TYPE, req.type().toUpperCase(Locale.ROOT));
+        Event event = creator.scheduleEvent();
         event.setTitle(req.title().trim());
         event.setDescription(req.description());
         event.setStartDateTime(req.startDateTime());
@@ -87,8 +95,16 @@ public class EventServiceFacade {
         Event event = findEvent(eventId);
         User user = userService.findUser(userId);
 
+        boolean ticketed = event.getTicketPrice() > 0;
+        if (ticketed) { // before registering: a query after it would save the seat without its ticket
+            if (method == null) {
+                throw new IllegalArgumentException("paymentMethod is required for a ticketed event");
+            }
+            lookups.requireAvailable(LookupType.PAYMENT_METHOD, method.name());
+        }
+
         EventRegistration registration = event.register(user);
-        if (event.getTicketPrice() > 0) {
+        if (ticketed) {
             payForTicket(registration, method, cardToken, cardLastFour);
         }
         user.notify("Registered for " + event.getTitle());
@@ -207,9 +223,6 @@ public class EventServiceFacade {
 
     private void payForTicket(EventRegistration registration, PaymentMethod method,
                               String cardToken, String cardLastFour) {
-        if (method == null) {
-            throw new IllegalArgumentException("paymentMethod is required for a ticketed event");
-        }
         TicketPayment payment = (TicketPayment) paymentCreator.createPayment();
         payment.setTicket(registration.issueTicket()); // also copies the price into amount
         payment.setParticularEvent(registration.getEvent());

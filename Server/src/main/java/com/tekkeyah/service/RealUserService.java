@@ -7,6 +7,7 @@ import com.tekkeyah.model.entity.User;
 import com.tekkeyah.model.enums.AccountRole;
 import com.tekkeyah.model.enums.NotificationChannel;
 import com.tekkeyah.model.enums.Skill;
+import com.tekkeyah.model.lookup.LookupType;
 import com.tekkeyah.pattern.strategy.EmailNotification;
 import com.tekkeyah.pattern.strategy.NotificationStrategy;
 import com.tekkeyah.pattern.strategy.SMSNotification;
@@ -66,19 +67,22 @@ public class RealUserService implements UserService {
     private final WhatsAppNotification whatsApp;
     private final SocialMediaNotification socialMedia;
     private final PasswordHasher passwordHasher;
+    private final LookupTableService lookups;
 
     public RealUserService(UserRepository repository,
                            EmailNotification email,
                            SMSNotification sms,
                            WhatsAppNotification whatsApp,
                            SocialMediaNotification socialMedia,
-                           PasswordHasher passwordHasher) {
+                           PasswordHasher passwordHasher,
+                           LookupTableService lookups) {
         this.repository = repository;
         this.email = email;
         this.sms = sms;
         this.whatsApp = whatsApp;
         this.socialMedia = socialMedia;
         this.passwordHasher = passwordHasher;
+        this.lookups = lookups;
     }
 
     // ------------------------------ USERS ----------------------------------
@@ -149,6 +153,7 @@ public class RealUserService implements UserService {
         if (channel == null) {
             throw new IllegalArgumentException("channel is required");
         }
+        lookups.requireAvailable(LookupType.NOTIFICATION_CHANNEL, channel.name());
         User user = find(id);
         user.setNotificationChannel(channel);
         user.setStrategy(strategyFor(channel)); // runtime swap
@@ -194,6 +199,10 @@ public class RealUserService implements UserService {
         User user = find(id);
         if (user.getVolunteerProfile() == null) {
             throw new IllegalArgumentException("user is not a volunteer yet");
+        }
+        if (skills != null) { // a skill the volunteer already has may stay after an admin retires it
+            skills.stream().filter(s -> !user.getVolunteerProfile().getSkills().contains(s))
+                    .forEach(s -> lookups.requireAvailable(LookupType.SKILL, s.name()));
         }
         user.getVolunteerProfile().updateSkills(skills);
         return UserResponse.from(repository.save(user));
@@ -255,6 +264,9 @@ public class RealUserService implements UserService {
         String cleanPhone = PhoneNumbers.join(countryCode, phone);
         if (repository.existsByEmail(cleanEmail)) {
             throw new DuplicateResourceException("email already registered: " + cleanEmail);
+        }
+        if (channel != null) {
+            lookups.requireAvailable(LookupType.NOTIFICATION_CHANNEL, channel.name());
         }
         NotificationChannel chosen = (channel != null) ? channel : NotificationChannel.EMAIL;
 
