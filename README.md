@@ -174,6 +174,7 @@ Tekkeyah-SDP-Implementation/
    spring.jpa.hibernate.ddl-auto=update
    spring.jpa.show-sql=true
    spring.jpa.properties.hibernate.format_sql=true
+   spring.jpa.properties.hibernate.use_nationalized_character_data=true
    ```
 2. Navigate to the `Server` directory and start the application:
    * **Windows (PowerShell / CMD)**:
@@ -187,6 +188,7 @@ Tekkeyah-SDP-Implementation/
      ./mvnw spring-boot:run
      ```
 3. The server starts at **`http://localhost:8080`**. Hibernate automatically creates or updates tables on startup.
+   A database created before `use_nationalized_character_data` was added keeps its old `varchar` columns, which can't store Arabic. Drop it and create it again.
 
 ---
 
