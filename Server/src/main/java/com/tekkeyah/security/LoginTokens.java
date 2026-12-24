@@ -22,6 +22,11 @@ public class LoginTokens {
         return token;
     }
 
+    /** Logs the user out everywhere. */
+    public void revokeAll(int userId) {
+        userIds.values().removeIf(id -> id == userId);
+    }
+
     /** Accepts the raw token or the whole "Bearer ..." header. */
     public int userIdFor(String token) {
         Integer userId = (token == null) ? null : userIds.get(token.replaceFirst("^Bearer ", ""));

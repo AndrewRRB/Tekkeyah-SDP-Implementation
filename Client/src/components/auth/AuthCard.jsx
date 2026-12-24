@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, User, ArrowRight, ShieldCheck } from 'lucide-react';
 import { authService } from '../../services/authService';
 import Button from '../common/Button';
+import ForgotPasswordCard from './ForgotPasswordCard';
 import PhoneField from '../forms/PhoneField';
 import ChannelSelector from '../forms/ChannelSelector';
 import { DEFAULT_PHONE_COUNTRY } from '../../data/phoneCountries';
@@ -12,11 +13,12 @@ import './AuthCard.css';
 export default function AuthCard({ onAuthSuccess }) {
   // A page can ask for the sign-up form with a role already chosen: navigate('/auth', { state: { role } })
   const askedRole = useLocation().state?.role;
-  const [mode, setMode] = useState(askedRole ? 'SIGN_UP' : 'SIGN_IN'); // 'SIGN_IN' | 'SIGN_UP'
+  const [mode, setMode] = useState(askedRole ? 'SIGN_UP' : 'SIGN_IN'); // 'SIGN_IN' | 'SIGN_UP' | 'FORGOT'
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [rememberDevice, setRememberDevice] = useState(true);
   const [errorMessage, setErrorMessage] = useState(null);
+  const [passwordWasReset, setPasswordWasReset] = useState(false);
 
   const [formData, setFormData] = useState({
     username: '',
@@ -45,6 +47,7 @@ export default function AuthCard({ onAuthSuccess }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage(null);
+    setPasswordWasReset(false);
     if (mode === 'SIGN_UP' && !validateSignUp()) return;
     setIsLoading(true);
 
@@ -73,6 +76,21 @@ export default function AuthCard({ onAuthSuccess }) {
       setIsLoading(false);
     }
   };
+
+  if (mode === 'FORGOT') {
+    return (
+      <ForgotPasswordCard
+        initialEmail={formData.username}
+        onCancel={() => setMode('SIGN_IN')}
+        onDone={(email) => {
+          setFormData((prev) => ({ ...prev, username: email, password: '' }));
+          setErrorMessage(null);
+          setPasswordWasReset(true);
+          setMode('SIGN_IN');
+        }}
+      />
+    );
+  }
 
   return (
     <div className="tk-auth-card">
@@ -114,6 +132,12 @@ export default function AuthCard({ onAuthSuccess }) {
       {errorMessage && (
         <div className="tk-auth-card__alert">
           {errorMessage}
+        </div>
+      )}
+
+      {passwordWasReset && mode === 'SIGN_IN' && (
+        <div className="tk-auth-card__alert tk-auth-card__alert--success" role="status">
+          Your password was changed. Sign in with the new one.
         </div>
       )}
 
@@ -208,9 +232,9 @@ export default function AuthCard({ onAuthSuccess }) {
               Password
             </label>
             {mode === 'SIGN_IN' && (
-              <a href="#forgot" className="tk-auth-card__link">
+              <button type="button" className="tk-auth-card__link" onClick={() => setMode('FORGOT')}>
                 Forgot password?
-              </a>
+              </button>
             )}
           </div>
           <div className="tk-auth-card__input-wrap">

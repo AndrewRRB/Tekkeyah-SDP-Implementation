@@ -126,6 +126,22 @@ public class RealUserService implements UserService {
         return repository.findByEmail(normalizeEmail(emailAddress)).map(this::hydrate);
     }
 
+    /** Forgot password: AuthService has already checked the code and the new password. */
+    void resetPassword(User user, String newPassword) {
+        user.setPasswordHash(passwordHasher.hash(newPassword));
+        repository.save(user);
+    }
+
+    /**
+     * STRATEGY: sends a secret through the user's own channel, except social
+     * media, where a code could be seen by others. Those users get an email.
+     */
+    void notifyPrivately(User user, String message) {
+        NotificationStrategy channel = user.getNotificationChannel() == NotificationChannel.SOCIAL_MEDIA
+                ? email : user.getStrategy();
+        channel.send(user, message);
+    }
+
     /** Managed, hydrated entity for other services (e.g. to attach as an Observer). */
     @Override
     public User findUser(int id) {
@@ -246,10 +262,7 @@ public class RealUserService implements UserService {
     public void changePassword(int id, String currentPassword, String newPassword) {
         User user = find(id);
         requirePassword(user, currentPassword, "current password is incorrect");
-        if (newPassword == null || newPassword.length() < AuthService.MIN_PASSWORD_LENGTH) {
-            throw new IllegalArgumentException(
-                    "password must be at least " + AuthService.MIN_PASSWORD_LENGTH + " characters");
-        }
+        AuthService.requireLongEnough(newPassword);
         user.setPasswordHash(passwordHasher.hash(newPassword));
         repository.save(user);
     }
