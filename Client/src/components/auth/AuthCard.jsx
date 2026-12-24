@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, User, ArrowRight, ShieldCheck } from 'lucide-react';
 import { authService } from '../../services/authService';
 import Button from '../common/Button';
@@ -10,8 +10,9 @@ import { validatePhone } from '../../utils/phone';
 import './AuthCard.css';
 
 export default function AuthCard({ onAuthSuccess }) {
-  const navigate = useNavigate();
-  const [mode, setMode] = useState('SIGN_IN'); // 'SIGN_IN' | 'SIGN_UP'
+  // A page can ask for the sign-up form with a role already chosen: navigate('/auth', { state: { role } })
+  const askedRole = useLocation().state?.role;
+  const [mode, setMode] = useState(askedRole ? 'SIGN_UP' : 'SIGN_IN'); // 'SIGN_IN' | 'SIGN_UP'
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [rememberDevice, setRememberDevice] = useState(true);
@@ -21,7 +22,7 @@ export default function AuthCard({ onAuthSuccess }) {
     username: '',
     password: '',
     fullName: '',
-    role: 'DONOR',
+    role: askedRole ?? 'DONOR',
   });
   const [phone, setPhone] = useState({ dialCode: DEFAULT_PHONE_COUNTRY.dialCode, number: '' });
   const [channel, setChannel] = useState(null);
@@ -54,7 +55,6 @@ export default function AuthCard({ onAuthSuccess }) {
           password: formData.password,
         });
         onAuthSuccess?.(user);
-        navigate('/giving-hub');
       } else {
         const user = await authService.register({
           fullName: formData.fullName,
@@ -66,7 +66,6 @@ export default function AuthCard({ onAuthSuccess }) {
           role: formData.role,
         });
         onAuthSuccess?.(user);
-        navigate('/giving-hub');
       }
     } catch (err) {
       setErrorMessage(err.message || 'Authentication failed');
@@ -86,7 +85,7 @@ export default function AuthCard({ onAuthSuccess }) {
           <p className="tk-auth-card__subtitle">
             {mode === 'SIGN_IN'
               ? 'Enter your credentials to access the relief portal.'
-              : 'Join as a donor, volunteer, or partner.'}
+              : 'Join as a donor, volunteer or beneficiary.'}
           </p>
         </div>
 

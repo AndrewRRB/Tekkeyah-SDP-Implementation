@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import Badge from '../components/common/Badge';
 import Button from '../components/common/Button';
@@ -33,6 +33,7 @@ export default function EventDetailsPage({ user }) {
 
 function EventDetails({ id, user }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [event, setEvent] = useState(null);
   const [registration, setRegistration] = useState(null); // this user's, if any
   const [loadError, setLoadError] = useState(null);
@@ -84,7 +85,7 @@ function EventDetails({ id, user }) {
   };
 
   const handleRegister = () => {
-    if (!user) navigate('/auth');
+    if (!user) navigate('/auth', { state: { from: location } });
     else if (event.ticketPrice > 0) setDialog('PAY');
     else run(() => register(null));
   };

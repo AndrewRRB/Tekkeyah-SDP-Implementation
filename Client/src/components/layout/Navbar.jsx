@@ -24,7 +24,7 @@ export default function Navbar({ user }) {
           </div>
           <div className="tk-navbar__brand-text">
             <span className="tk-navbar__brand-title">Tekkeyah</span>
-              <span className="tk-navbar__brand-sub">Community Relief & Aid</span>
+            <span className="tk-navbar__brand-sub">Community Relief & Aid</span>
           </div>
         </Link>
 
@@ -46,12 +46,12 @@ export default function Navbar({ user }) {
           >
             Community Events
           </NavLink>
-          <a href="#charter" className="tk-navbar__link">
+          <Link to="/#charter" className="tk-navbar__link">
             Our Promise
-          </a>
-          <a href="#volunteer" className="tk-navbar__link">
+          </Link>
+          <Link to="/#volunteer" className="tk-navbar__link">
             Volunteer Hub
-          </a>
+          </Link>
           <NavLink
             to="/giving-hub"
             className={({ isActive }) =>
