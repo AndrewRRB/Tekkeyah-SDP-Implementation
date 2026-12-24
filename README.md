@@ -138,7 +138,7 @@ Tekkeyah-SDP-Implementation/
    * Right-click the server instance in Object Explorer $\rightarrow$ **Properties** $\rightarrow$ **Security** $\rightarrow$ Select **SQL Server and Windows Authentication mode** $\rightarrow$ Click **OK**.
 4. Enable and set a password for the `sa` login:
    * Expand **Security** $\rightarrow$ **Logins** $\rightarrow$ Right-click `sa` $\rightarrow$ **Properties**.
-   * Set a password (e.g., `1234`).
+   * Set your own password. It goes in `Server/.env` in the next step, never in Git.
    * On the **Status** page, ensure *Login* is set to **Enabled** $\rightarrow$ Click **OK**.
 5. Restart SQL Server to apply authentication changes:
    * In SSMS, right-click the server instance $\rightarrow$ Click **Restart** (or run `Restart-Service MSSQLSERVER` in an Administrator PowerShell).
@@ -147,14 +147,19 @@ Tekkeyah-SDP-Implementation/
 
 ### 2. Backend Setup (Spring Boot)
 
-1. Verify database credentials in `Server/src/main/resources/application.properties`:
+1. Copy `Server/.env.example` to `Server/.env` and put your database login in it. Git ignores `.env`:
+   ```properties
+   TEKKEYAH_DB_USERNAME=sa
+   TEKKEYAH_DB_PASSWORD=your-own-password
+   ```
+   `Server/src/main/resources/application.properties` reads those two values:
    ```properties
    server.port=8080
 
    # Database Connection
    spring.datasource.url=jdbc:sqlserver://localhost:1433;databaseName=tekkeyah_db;encrypt=true;trustServerCertificate=true
-   spring.datasource.username=sa
-   spring.datasource.password=1234
+   spring.datasource.username=${TEKKEYAH_DB_USERNAME:sa}
+   spring.datasource.password=${TEKKEYAH_DB_PASSWORD:}
    spring.datasource.driver-class-name=com.microsoft.sqlserver.jdbc.SQLServerDriver
 
    # Hibernate ORM (Auto Table Generation)
