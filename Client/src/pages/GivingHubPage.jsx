@@ -27,7 +27,7 @@ const toReceiptRow = (donation) => ({
   beneficiary: donation.beneficiary,
   value: donation.amount,
   paymentMethod:
-    PAYMENT_METHOD_LABEL[donation.paymentMethod] || DELIVERY_LABEL[donation.donationType] || '',
+    PAYMENT_METHOD_LABEL[donation.paymentMethod] || DELIVERY_LABEL[donation.donationType] || 'Not recorded',
   status: donation.status || 'COMPLETED',
   statusVariant: 'success',
 });

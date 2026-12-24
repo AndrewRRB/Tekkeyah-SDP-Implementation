@@ -20,8 +20,9 @@ export const eventService = {
 
   getRegistrations: (id) => apiClient(`/events/${id}/registrations`),
   // paymentMethod: 'CARD' | 'CASH' | 'CHECK', or null for a free event
-  register: (id, userId, paymentMethod = null) =>
-    apiClient(`/events/${id}/registrations`, { method: 'POST', body: { userId, paymentMethod } }),
+  // card (CARD only): { cardToken, cardLastFour } from tokenizeCard(), never the number
+  register: (id, userId, paymentMethod = null, card = null) =>
+    apiClient(`/events/${id}/registrations`, { method: 'POST', body: { userId, paymentMethod, ...card } }),
   cancelRegistration: (id, userId) => apiClient(`/events/${id}/registrations/${userId}`, { method: 'DELETE' }),
   recordAttendance: (id, userId) =>
     apiClient(`/events/${id}/registrations/${userId}/attendance`, { method: 'PUT', headers: asCurrentUser() }),

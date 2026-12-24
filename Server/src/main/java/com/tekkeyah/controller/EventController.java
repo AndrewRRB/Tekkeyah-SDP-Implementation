@@ -81,7 +81,8 @@ public class EventController {
     public ResponseEntity<RegistrationResponse> register(@PathVariable int id,
                                                          @RequestBody RegisterRequest req) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(events.registerForEvent(id, req.userId(), req.paymentMethod()));
+                .body(events.registerForEvent(id, req.userId(), req.paymentMethod(),
+                        req.cardToken(), req.cardLastFour()));
     }
 
     @GetMapping("/{id}/registrations")

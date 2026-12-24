@@ -38,6 +38,15 @@ export default function ManageEventPanel({ event, onEventChanged }) {
 
   const changeEvent = (action, successText) => run(async () => onEventChanged(await action()), successText);
 
+  const cancelEvent = () =>
+    run(async () => {
+      const cancelled = await eventService.cancelEvent(event.id, cancelReason);
+      onEventChanged(cancelled);
+      if (cancelled.failedRefunds > 0) {
+        throw new Error(`Event cancelled, but the bank did not refund ${cancelled.failedRefunds} ticket(s).`);
+      }
+    }, 'Event cancelled. Attendees were notified and paid tickets refunded.');
+
   const markAttended = (registration) =>
     run(async () => {
       const saved = await eventService.recordAttendance(event.id, registration.userId);
@@ -150,10 +159,7 @@ export default function ManageEventPanel({ event, onEventChanged }) {
           <Button
             onClick={() => {
               closeConfirm();
-              changeEvent(
-                () => eventService.cancelEvent(event.id, cancelReason),
-                'Event cancelled. Attendees were notified and paid tickets refunded.',
-              );
+              cancelEvent();
             }}
           >
             Yes, cancel event
