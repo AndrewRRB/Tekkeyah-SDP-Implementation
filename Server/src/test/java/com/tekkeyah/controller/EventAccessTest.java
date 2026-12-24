@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.springframework.http.HttpMethod.*;
@@ -89,6 +90,23 @@ class EventAccessTest {
 
         call(DELETE, registrations + "/" + monaId, omar, "").andExpect(status().isForbidden());
         call(DELETE, registrations + "/" + monaId, mona, "").andExpect(status().isNoContent());
+    }
+
+    @Test
+    void anEventNotStartedOnTimeCanStillBeFoundAndJoined() throws Exception {
+        int late = createWorkshop(LocalDateTime.now().minusHours(1), LocalDateTime.now().plusHours(1));
+        int over = createWorkshop(LocalDateTime.now().minusHours(2), LocalDateTime.now().minusHours(1));
+
+        call(GET, "/upcoming", mona, "")
+                .andExpect(jsonPath("$[?(@.id == " + late + ")]").isNotEmpty())
+                .andExpect(jsonPath("$[?(@.id == " + over + ")]").isEmpty());
+        call(POST, "/" + late + "/registrations", mona, "{\"userId\":" + monaId + "}").andExpect(status().isCreated());
+    }
+
+    private int createWorkshop(LocalDateTime start, LocalDateTime end) throws Exception {
+        String body = WORKSHOP.replace("2099-01-01T10:00", start.toString()).replace("2099-01-01T12:00", end.toString());
+        return JsonPath.read(call(POST, "", admin, body).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(), "$.id");
     }
 
     @Test

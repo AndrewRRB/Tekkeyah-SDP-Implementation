@@ -10,8 +10,8 @@ import java.util.List;
 
 public interface EventRepository extends JpaRepository<Event, Integer> {
 
-    /** Events happening now, plus scheduled ones that start after the given time. */
-    @Query("select e from Event e where e.status = ONGOING or (e.status = SCHEDULED and e.startDateTime > :now) order by e.startDateTime")
+    /** Events happening now, plus scheduled ones that are not over: people can join until an admin starts the event. */
+    @Query("select e from Event e where e.status = ONGOING or (e.status = SCHEDULED and (e.startDateTime > :now or e.endDateTime > :now)) order by e.startDateTime")
     List<Event> findUpcoming(LocalDateTime now);
 
     /** One user's registrations, earliest event first. */
