@@ -55,6 +55,10 @@ class PaymentHttpTest {
         adminId = users.save(new Admin("Adam", "adam" + n + "@example.com", null, null)).getUserID();
     }
 
+    private String as(int id) {
+        return "Bearer " + loginTokens.issue(id);
+    }
+
     private int event(double price) {
         Event event = new Workshop();
         event.setTitle("Cooking");
@@ -65,17 +69,19 @@ class PaymentHttpTest {
     }
 
     private ResultActions register(int eventId, String card) throws Exception {
-        return mvc.perform(post("/api/events/" + eventId + "/registrations").contentType(MediaType.APPLICATION_JSON)
+        return mvc.perform(post("/api/events/" + eventId + "/registrations")
+                .header(HttpHeaders.AUTHORIZATION, as(userId)).contentType(MediaType.APPLICATION_JSON)
                 .content(("{'userId':" + userId + (card.isEmpty() ? "" : "," + card) + "}").replace('\'', '"')));
     }
 
     private ResultActions registrations(int eventId) throws Exception {
-        return mvc.perform(get("/api/events/" + eventId + "/registrations")).andExpect(status().isOk());
+        return mvc.perform(get("/api/events/" + eventId + "/registrations")
+                .header(HttpHeaders.AUTHORIZATION, as(adminId))).andExpect(status().isOk());
     }
 
     private ResultActions donate(String card) throws Exception {
         return mvc.perform(post("/api/donations/monetary")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + loginTokens.issue(userId))
+                .header(HttpHeaders.AUTHORIZATION, as(userId))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(("{'donorId':" + userId + ",'amount':75," + card + "}").replace('\'', '"')));
     }
@@ -90,7 +96,7 @@ class PaymentHttpTest {
         register(id, GOOD_CARD).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.paymentStatus").value("COMPLETED"));
         registrations(id).andExpect(jsonPath("$[0].paymentStatus").value("COMPLETED"));
-        mvc.perform(get("/api/events/registered/" + userId))
+        mvc.perform(get("/api/events/registered/" + userId).header(HttpHeaders.AUTHORIZATION, as(userId)))
                 .andExpect(jsonPath("$[0].registration.paymentStatus").value("COMPLETED"));
         verify(gateway).charge(75, "tok_4242");
     }
@@ -117,7 +123,8 @@ class PaymentHttpTest {
         int id = event(75);
         register(id, GOOD_CARD).andExpect(status().isCreated());
         theBankRefusesRefunds();
-        mvc.perform(delete("/api/events/" + id + "/registrations/" + userId))
+        mvc.perform(delete("/api/events/" + id + "/registrations/" + userId)
+                        .header(HttpHeaders.AUTHORIZATION, as(userId)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error", containsString("refused the refund")));
         registrations(id).andExpect(jsonPath("$[0].paymentStatus").value("COMPLETED"));
@@ -142,7 +149,7 @@ class PaymentHttpTest {
     }
 
     private ResultActions cancelEvent(int id) throws Exception {
-        return mvc.perform(put("/api/events/" + id + "/cancel").header("X-User-Id", adminId)
+        return mvc.perform(put("/api/events/" + id + "/cancel").header(HttpHeaders.AUTHORIZATION, as(adminId))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"rain\"}"))
                 .andExpect(status().isOk());
     }
@@ -154,7 +161,7 @@ class PaymentHttpTest {
 
         donate(DECLINED_CARD).andExpect(status().isPaymentRequired());
         mvc.perform(get("/api/donations/history").param("donorId", String.valueOf(userId))
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + loginTokens.issue(userId)))
+                        .header(HttpHeaders.AUTHORIZATION, as(userId)))
                 .andExpect(jsonPath("$", hasSize(1)));
     }
 

@@ -1,8 +1,6 @@
 package com.tekkeyah.service;
 
-import com.tekkeyah.exception.AccessDeniedException;
 import com.tekkeyah.exception.ResourceNotFoundException;
-import com.tekkeyah.exception.UnauthorizedException;
 import com.tekkeyah.model.DTO.AdminHistoryResponse;
 import com.tekkeyah.model.DTO.BeneficiaryResponse;
 import com.tekkeyah.model.DTO.LookupRequest;
@@ -21,7 +19,6 @@ import com.tekkeyah.pattern.command.DeleteLookupCommand;
 import com.tekkeyah.pattern.command.UpdateLookupCommand;
 import com.tekkeyah.pattern.command.VerifyBeneficiaryCommand;
 import com.tekkeyah.repository.BeneficiaryProfileRepository;
-import com.tekkeyah.security.LoginTokens;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,16 +48,14 @@ import java.util.concurrent.ConcurrentHashMap;
 @Transactional
 public class AdminService {
 
-    private final LoginTokens loginTokens;
-    private final RealUserService users;
+    private final AuthService auth;
     private final LookupTableService lookups;
     private final BeneficiaryProfileRepository beneficiaries;
     private final Map<Integer, AdminControlPanel> panels = new ConcurrentHashMap<>();
 
-    public AdminService(LoginTokens loginTokens, RealUserService users, LookupTableService lookups,
+    public AdminService(AuthService auth, LookupTableService lookups,
                         BeneficiaryProfileRepository beneficiaries) {
-        this.loginTokens = loginTokens;
-        this.users = users;
+        this.auth = auth;
         this.lookups = lookups;
         this.beneficiaries = beneficiaries;
     }
@@ -153,15 +148,8 @@ public class AdminService {
 
     /** 401 when not logged in, 403 when logged in as anyone but an admin. */
     private Admin currentAdmin(String token) {
-        int userId = loginTokens.userIdFor(token);
-        try {
-            if (users.findUser(userId) instanceof Admin admin) {
-                admin.setPanel(panels.computeIfAbsent(userId, id -> new AdminControlPanel()));
-                return admin;
-            }
-        } catch (ResourceNotFoundException e) {
-            throw new UnauthorizedException("this account no longer exists");
-        }
-        throw new AccessDeniedException("only an admin can do this");
+        Admin admin = auth.currentAdmin(token);
+        admin.setPanel(panels.computeIfAbsent(admin.getUserID(), id -> new AdminControlPanel()));
+        return admin;
     }
 }

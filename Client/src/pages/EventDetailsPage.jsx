@@ -44,10 +44,10 @@ function EventDetails({ id, user }) {
 
   const load = useCallback(
     () =>
-      Promise.all([eventService.getEvent(id), userId ? eventService.getRegistrations(id) : []])
-        .then(([freshEvent, registrations]) => {
+      Promise.all([eventService.getEvent(id), userId ? eventService.getMyEvents(userId) : []])
+        .then(([freshEvent, myEvents]) => {
           setEvent(freshEvent);
-          setRegistration(registrations.find((r) => r.userId === userId) || null);
+          setRegistration(myEvents.find((mine) => mine.event.id === freshEvent.id)?.registration || null);
           setLoadError(null);
         })
         .catch((err) => setLoadError(err.message)),
