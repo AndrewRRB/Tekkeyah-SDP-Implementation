@@ -50,6 +50,11 @@ public class GlobalExceptionHandler {
         return body(HttpStatus.UNAUTHORIZED, e.getMessage());
     }
 
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<Map<String, String>> forbidden(ForbiddenException e) {
+        return body(HttpStatus.FORBIDDEN, e.getMessage());
+    }
+
     @ExceptionHandler(UnauthorizedException.class)
     public ResponseEntity<Map<String, String>> unauthorized(UnauthorizedException e) {
         return body(HttpStatus.UNAUTHORIZED, e.getMessage());

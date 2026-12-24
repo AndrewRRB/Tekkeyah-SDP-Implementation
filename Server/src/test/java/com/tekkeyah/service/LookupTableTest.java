@@ -97,7 +97,7 @@ class LookupTableTest {
 
     private int newEvent() {
         LocalDateTime start = LocalDateTime.now().plusDays(7);
-        return events.scheduleEvent(new CreateEventRequest("WORKSHOP", "Cooking class", null, start,
+        return events.createEvent(new CreateEventRequest("WORKSHOP", "Cooking class", null, start,
                 start.plusHours(2), 10, 25, 0, null, "Cooking", "Chef Amal")).id();
     }
 

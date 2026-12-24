@@ -1,0 +1,86 @@
+.tk-manage-event__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.tk-manage-event__title {
+  min-width: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.tk-manage-event__meta {
+  margin-top: 0.35rem;
+  font-size: 0.9rem;
+  color: var(--tk-text-muted);
+}
+
+.tk-manage-event__meta a {
+  font-weight: 600;
+  color: var(--tk-green-700);
+  text-decoration: underline;
+}
+
+.tk-manage-event__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.tk-manage-event__head ~ div .tk-events-message {
+  margin: 1.25rem 0 0;
+}
+
+.tk-manage-event__subtitle {
+  margin-top: 1.5rem;
+  font-size: 1rem;
+}
+
+.tk-manage-event__attendees {
+  list-style: none;
+}
+
+.tk-manage-event__attendees li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--tk-border-light);
+}
+
+.tk-manage-event__attendees li div {
+  display: grid;
+  min-width: 0;
+}
+
+.tk-manage-event__attendees li div span {
+  font-size: 0.82rem;
+  color: var(--tk-text-muted);
+}
+
+.tk-manage-event__reason {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.tk-manage-event__reason textarea {
+  padding: 0.65rem 0.8rem;
+  border: 1.5px solid var(--tk-border-light);
+  border-radius: var(--tk-radius-md);
+  resize: vertical;
+}
+
+.tk-manage-event__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}

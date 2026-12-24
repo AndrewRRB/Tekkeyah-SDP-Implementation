@@ -115,7 +115,7 @@ export default function CampaignCard({ campaign }) {
               if (isFundraiser) {
                 navigate('/giving-hub', { state: { campaignId: campaign.id } });
               } else {
-                navigate('/auth');
+                navigate('/events');
               }
             }}
           >
