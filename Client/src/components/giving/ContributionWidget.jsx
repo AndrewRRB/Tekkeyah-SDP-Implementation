@@ -40,7 +40,6 @@ export default function ContributionWidget({ userId, onReceiptGenerated, initial
   const paymentMethods = useLookupOptions('PAYMENT_METHOD', PAYMENT_METHODS);
   const [chosenPathway, setPathway] = useState('MONETARY');
   const pathway = pickOption(pathways, chosenPathway)?.value; // undefined when none is active
-  const [frequency, setFrequency] = useState('ONE_TIME'); // 'ONE_TIME' | 'MONTHLY'
   const [selectedAmount, setSelectedAmount] = useState(initialAmount ?? 100);
   const [customAmount, setCustomAmount] = useState('');
   const [isCustom, setIsCustom] = useState(false);
@@ -196,24 +195,6 @@ export default function ContributionWidget({ userId, onReceiptGenerated, initial
             <label className="tk-donate-section__label">
               2. Donation Amount & Details
             </label>
-
-            {/* Frequency Toggle */}
-            <div className="tk-donate-freq-toggle">
-              <button
-                type="button"
-                className={`tk-donate-freq-btn ${frequency === 'ONE_TIME' ? 'tk-donate-freq-btn--active' : ''}`}
-                onClick={() => setFrequency('ONE_TIME')}
-              >
-                One-time Gift
-              </button>
-              <button
-                type="button"
-                className={`tk-donate-freq-btn ${frequency === 'MONTHLY' ? 'tk-donate-freq-btn--active' : ''}`}
-                onClick={() => setFrequency('MONTHLY')}
-              >
-                Monthly Support
-              </button>
-            </div>
 
             {/* Amount Chips */}
             <div className="tk-donate-chips">

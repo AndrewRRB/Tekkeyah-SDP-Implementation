@@ -97,31 +97,6 @@
   line-height: 1.45;
 }
 
-/* Frequency Toggle */
-.tk-donate-freq-toggle {
-  display: inline-flex;
-  padding: 4px;
-  background-color: #d1dfd6;
-  border-radius: var(--tk-radius-full);
-  align-self: flex-start;
-}
-
-.tk-donate-freq-btn {
-  padding: 0.45rem 1.25rem;
-  font-size: 0.86rem;
-  font-weight: 700;
-  color: var(--tk-text-secondary);
-  border-radius: var(--tk-radius-full);
-  transition: all var(--tk-transition-fast);
-  white-space: nowrap;
-}
-
-.tk-donate-freq-btn--active {
-  background-color: var(--tk-surface-card);
-  color: var(--tk-green-950);
-  box-shadow: var(--tk-shadow-xs);
-}
-
 /* Chips */
 .tk-donate-chips {
   display: grid;
