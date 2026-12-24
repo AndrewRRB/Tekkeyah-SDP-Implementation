@@ -19,9 +19,13 @@ Tekkeyah-SDP-Implementation/
 │   │   │   ├── layout/             # Global structural framing (Navbar, Footer, App chrome)
 │   │   │   ├── landing/            # Landing page domain sections (Hero, Action Cards, Transparency Ledger, Charter)
 │   │   │   ├── auth/               # Authentication widgets (AuthCard, AuthHeroPanel, Role pickers)
-│   │   │   └── giving/             # Donation & Giving Hub widgets (Widget, History Table, Receipt Modal, Header)
-│   │   ├── data/                   # Decoupled fallback contracts & presets (prevents JSX clutter)
-│   │   ├── pages/                  # Route-level container views (Landing, Auth, Giving Hub, NotFound)
+│   │   │   ├── giving/             # Donation & Giving Hub widgets (Widget, History Table, Receipt Modal, Header)
+│   │   │   ├── events/             # Event cards, ticket payment, create & manage forms
+│   │   │   ├── account/            # Account settings cards (roles, skills, needs)
+│   │   │   └── admin/              # Control panel frame, lookup tables, beneficiaries, undo history
+│   │   ├── hooks/                  # Shared data hooks (lookup options, public totals)
+│   │   ├── data/                   # Fixed labels and options (prevents JSX clutter)
+│   │   ├── pages/                  # Route-level container views (Landing, Auth, Giving Hub, Events, Account, Admin, NotFound)
 │   │   ├── services/               # API clients, HTTP wrappers, and user session storage
 │   │   ├── styles/                 # Global design tokens, palette variables, and CSS utilities
 │   │   ├── App.jsx                 # Client routing tree, global state & session hydration
@@ -74,9 +78,9 @@ Tekkeyah-SDP-Implementation/
 | **`components/landing/`** | **Landing Page Domain:** Modular presentation blocks for the main public portal, highlighting the mission, direct calls-to-action, public transparency ledger, and community charter. | `LandingHero`, `ActionCards`, `PublicLedgerBanner`, `CampaignsSection`, `CommunityCharter`, `CtaBanner` |
 | **`components/auth/`** | **Authentication Domain:** Split-screen authentication widgets supporting Sign In, Sign Up, role selection (Donor, Volunteer, Beneficiary), and session persistence. | `AuthCard`, `AuthHeroPanel` |
 | **`components/giving/`** | **Donation & Audit Portal:** Multi-step donation widget (Factory & Strategy patterns), audit log table, receipt generator modal, and navigation tabs. | `GivingHeader`, `ContributionWidget`, `ReceiptsHistoryTable`, `ReceiptModal` |
-| **`pages/`** | **Route Containers:** Top-level view controllers mapped to browser URL routes via React Router. Coordinate layout, state, and child domain components. | `LandingPage`, `AuthPage`, `GivingHubPage`, `NotFoundPage` |
-| **`services/`** | **Decoupled API Layer:** Encapsulates network communication and session caching. Keeps React components completely free of direct `fetch` / `axios` calls. | `api.js` (HTTP client), `authService.js` (Session management) |
-| **`data/`** | **Decoupled Preset Contracts:** Stores mock records and schema presets in standalone files so page components remain clutter-free per design requirements. | `donationPresets.js` |
+| **`pages/`** | **Route Containers:** Top-level view controllers mapped to browser URL routes via React Router. Coordinate layout, state, and child domain components. | `LandingPage`, `AuthPage`, `GivingHubPage`, `EventsPage`, `EventDetailsPage`, `AccountSettingsPage`, `AdminPage`, `AdminUsersPage`, `AdminEventsPage`, `NotFoundPage` |
+| **`services/`** | **Decoupled API Layer:** Encapsulates network communication and session caching. Keeps React components completely free of direct `fetch` / `axios` calls. | `api.js` (HTTP client), `authService.js` (Session management), one service per server area (`donationService`, `eventService`, `userService`, `adminService`, `lookupService`, `ledgerService`, `accountService`) |
+| **`data/`** | **Fixed Options:** Labels, icons and options the client owns, kept out of the page components. Names an admin can change come from the server's lookup tables instead. | `notificationChannels.js`, `paymentMethods.js` |
 | **`styles/`** | **Design Tokens:** Centralized CSS custom properties establishing the grounded natural palette (earthy sage, deep forest green, warm white), typography, and shadows. | `variables.css` |
 
 ---
@@ -204,7 +208,20 @@ Tekkeyah-SDP-Implementation/
    * **Landing Page**: `http://localhost:5173/`
    * **Authentication Portal**: `http://localhost:5173/auth`
    * **Giving Hub**: `http://localhost:5173/giving-hub`
+   * **Community Events**: `http://localhost:5173/events`
+   * **Account settings** (signed in): `http://localhost:5173/account`
    * **Admin control panel** (admins only): `http://localhost:5173/admin`
+
+---
+
+### How the parts work together
+
+* **Sign-in:** one login token is sent with every request. A page that needs an account sends visitors to `/auth` and brings them back afterwards.
+* **Admin control panel:** lookup tables, beneficiaries, users and events. Changes to lookup tables and verifications can be undone and redone.
+* **Lookup tables:** the forms are filled from `GET /api/lookups/{type}`. An entry the admin switches off disappears from the forms and the server refuses it.
+* **Giving:** a donation can go to the general fund, an open fundraiser (it counts towards the target) or a beneficiary an admin has verified.
+* **Public totals:** the landing page reads `GET /api/ledger/stats` and the upcoming events, so its numbers are the saved ones.
+* **Deleted accounts:** the personal details are removed, while donations and past events stay on record without a name. Places at upcoming events must be cancelled first.
 
 ---
 
@@ -236,4 +253,7 @@ If port 8080 is already taken, run `$env:SERVER_PORT = "8081"` before starting t
 # In Client/ directory
 npm run lint      # Check ESLint compliance (0 errors, 0 warnings)
 npm run build     # Verify production bundle build
+
+# In Server/ directory (uses in-memory H2, no SQL Server needed)
+./mvnw test       # Run all server tests
 ```
