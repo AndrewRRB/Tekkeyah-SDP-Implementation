@@ -8,6 +8,7 @@ import com.tekkeyah.repository.UserRepository;
 import com.tekkeyah.security.LoginTokens;
 import com.tekkeyah.service.DonationServiceFacade;
 import com.tekkeyah.util.PasswordHasher;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,6 +52,7 @@ class AccountDeletionTest {
     private int userId;
     private String user;
     private String admin;
+    private Integer eventId;
 
     @BeforeEach
     void people() {
@@ -62,6 +64,14 @@ class AccountDeletionTest {
         userId = users.save(leaver).getUserID();
         user = loginTokens.issue(userId);
         admin = loginTokens.issue(users.save(new Admin("Adam", "adam" + n + "@example.com", null, null)).getUserID());
+    }
+
+    /** The other tests share this database, and H2 allows only one registration without a ticket. */
+    @AfterEach
+    void removeEvent() {
+        if (eventId != null) {
+            events.deleteById(eventId); // its registrations go with it
+        }
     }
 
     private ResultActions call(HttpMethod method, String path, String token, String body) throws Exception {
@@ -117,7 +127,7 @@ class AccountDeletionTest {
         event.setTitle("Baking");
         event.setCapacity(5);
         event.setStartDateTime(LocalDateTime.now().plusDays(7));
-        int eventId = events.save(event).getEventID();
+        eventId = events.save(event).getEventID();
         call(POST, "/events/" + eventId + "/registrations", user, "{'userId':" + userId + "}").andExpect(status().isCreated());
 
         deleteAccount().andExpect(status().isConflict()).andExpect(jsonPath("$.error", containsString("Baking")));
