@@ -71,6 +71,11 @@
   color: var(--tk-status-danger-text);
   border: 1px solid #fecaca;
 }
+.tk-auth-card__alert--success {
+  background-color: var(--tk-status-success-bg);
+  color: var(--tk-status-success-text);
+  border-color: transparent;
+}
 
 /* Form */
 .tk-auth-card__form {

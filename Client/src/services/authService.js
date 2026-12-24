@@ -27,6 +27,16 @@ export const authService = {
     return this.startSession(response);
   },
 
+  /** Sends a 6-digit reset code. Succeeds even when no account has this email. */
+  forgotPassword(email) {
+    return apiClient('/auth/forgot-password', { method: 'POST', body: { email } });
+  },
+
+  /** Changes the password with the code from forgotPassword(). Signs the user out everywhere. */
+  resetPassword({ email, code, newPassword }) {
+    return apiClient('/auth/reset-password', { method: 'POST', body: { email, code, newPassword } });
+  },
+
   /** Splits the login response: the token goes to tokenStore, the user becomes the session. */
   startSession({ token, ...user }) {
     tokenStore.set(token);
