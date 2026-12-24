@@ -1,5 +1,10 @@
 package com.tekkeyah.model.entity;
 
+import com.tekkeyah.pattern.state.CompletedPaymentState;
+import com.tekkeyah.pattern.state.FailedPaymentState;
+import com.tekkeyah.pattern.state.PaymentState;
+import com.tekkeyah.pattern.state.PendingPaymentState;
+import com.tekkeyah.pattern.state.RefundedPaymentState;
 import com.tekkeyah.pattern.strategy.PaymentStrategy;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
@@ -54,26 +59,54 @@ public abstract class Payment {
         this.method = method;
     }
 
-    public boolean process() {
-        if (method == null) {
-            throw new IllegalStateException("Payment method strategy not set");
-        }
-        boolean ok = method.pay(amount);
-        status = ok ? PaymentStatus.COMPLETED : PaymentStatus.FAILED;
-        notifyObservers("Payment " + status);
-        return ok;
+    // ---- STATE: Payment is the Context and only delegates to its current state ----
+
+    @Transient
+    private final PaymentState pending = new PendingPaymentState(this);
+    @Transient
+    private final PaymentState completed = new CompletedPaymentState(this);
+    @Transient
+    private final PaymentState failed = new FailedPaymentState(this);
+    @Transient
+    private final PaymentState refunded = new RefundedPaymentState(this);
+    @Transient
+    private PaymentState state = pending;
+
+    /** Only the status is saved, so pick the matching state after loading. */
+    @PostLoad
+    private void restoreState() {
+        state = switch (status) {
+            case PENDING -> pending;
+            case COMPLETED -> completed;
+            case FAILED -> failed;
+            case REFUNDED -> refunded;
+        };
     }
 
-    public boolean refund() {
+    public boolean process() { return state.process(); }
+
+    public boolean refund() { return state.refund(); }
+
+    /** Called by the state classes. Keeps the saved status in step with the state. */
+    public void setState(PaymentState s) {
+        this.state = s;
+        this.status = s.getStatus();
+    }
+
+    public PaymentState getPendingState() { return pending; }
+
+    public PaymentState getCompletedState() { return completed; }
+
+    public PaymentState getFailedState() { return failed; }
+
+    public PaymentState getRefundedState() { return refunded; }
+
+    /** The strategy, for the states that move money. */
+    public PaymentStrategy requireMethod() {
         if (method == null) {
             throw new IllegalStateException("Payment method strategy not set");
         }
-        boolean ok = method.refund(amount);
-        if (ok) {
-            status = PaymentStatus.REFUNDED;
-            notifyObservers("Payment " + status);
-        }
-        return ok;
+        return method;
     }
 
     public void attach(Observer o) {
@@ -107,10 +140,6 @@ public abstract class Payment {
 
     public PaymentStatus getStatus() {
         return status;
-    }
-
-    public void setStatus(PaymentStatus status) {
-        this.status = status;
     }
 
     public LocalDateTime getTimestamp() {
