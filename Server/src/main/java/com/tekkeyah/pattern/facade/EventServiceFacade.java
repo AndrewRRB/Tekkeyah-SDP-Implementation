@@ -5,12 +5,11 @@ import com.tekkeyah.model.DTO.CreateEventRequest;
 import com.tekkeyah.model.DTO.EventResponse;
 import com.tekkeyah.model.DTO.RegistrationResponse;
 import com.tekkeyah.model.entity.*;
-import com.tekkeyah.model.enums.PaymentMethod;
 import com.tekkeyah.pattern.factory.EventCreator;
 import com.tekkeyah.pattern.factory.TicketPaymentCreator;
-import com.tekkeyah.pattern.strategy.*;
 import com.tekkeyah.repository.EventRepository;
 import com.tekkeyah.repository.TicketPaymentRepository;
+import com.tekkeyah.service.LookupTableService;
 import com.tekkeyah.service.RealUserService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,17 +32,20 @@ public class EventServiceFacade {
     private final EventRepository eventRepository;
     private final TicketPaymentRepository ticketPaymentRepository;
     private final RealUserService userService;
+    private final LookupTableService lookups;
 
     public EventServiceFacade(Map<String, EventCreator> eventCreators,
                               TicketPaymentCreator paymentCreator,
                               EventRepository eventRepository,
                               TicketPaymentRepository ticketPaymentRepository,
-                              RealUserService userService) {
+                              RealUserService userService,
+                              LookupTableService lookups) {
         this.eventCreators = eventCreators;
         this.paymentCreator = paymentCreator;
         this.eventRepository = eventRepository;
         this.ticketPaymentRepository = ticketPaymentRepository;
         this.userService = userService;
+        this.lookups = lookups;
     }
 
     /** Factory Method: pick the creator, run its template, fill in the details. */
@@ -73,13 +75,13 @@ public class EventServiceFacade {
     }
 
     /** Seat check -> registration -> ticket -> payment, all in one transaction. */
-    public RegistrationResponse registerForEvent(int eventId, int userId, PaymentMethod method) {
+    public RegistrationResponse registerForEvent(int eventId, int userId, String paymentMethod) {
         Event event = findEvent(eventId);
         User user = userService.findUser(userId);
 
         EventRegistration registration = event.register(user);
         if (event.getTicketPrice() > 0) {
-            payForTicket(registration, method);
+            payForTicket(registration, paymentMethod);
         }
         eventRepository.flush(); // so the new registration id is available
         return RegistrationResponse.from(registration);
@@ -90,7 +92,11 @@ public class EventServiceFacade {
         if (registration.getTicket() != null) {
             ticketPaymentRepository
                     .findByTicketAndStatus(registration.getTicket(), PaymentStatus.COMPLETED)
-                    .ifPresent(p -> restore(p).refund());
+                    .ifPresent(p -> {
+                        if (!restore(p).refund()) {
+                            throw new IllegalStateException("the refund was refused, registration not cancelled");
+                        }
+                    });
         }
         registration.cancel();
     }
@@ -135,15 +141,16 @@ public class EventServiceFacade {
 
     // ---------------- helpers: the complexity the facade hides ----------------
 
-    private void payForTicket(EventRegistration registration, PaymentMethod method) {
-        if (method == null) {
+    private void payForTicket(EventRegistration registration, String paymentMethod) {
+        if (paymentMethod == null) {
             throw new IllegalArgumentException("paymentMethod is required for a ticketed event");
         }
+        PaymentMethod method = lookups.paymentMethod(paymentMethod);
         TicketPayment payment = (TicketPayment) paymentCreator.createPayment();
         payment.setTicket(registration.issueTicket()); // also copies the price into amount
         payment.setParticularEvent(registration.getEvent());
         payment.setPaymentMethod(method);
-        payment.setMethod(strategyFor(method));
+        payment.setMethod(lookups.strategyFor(method, null));
         payment.attach(registration.getAttendee());
         if (!payment.process()) {
             throw new IllegalArgumentException("payment was not completed");
@@ -158,16 +165,8 @@ public class EventServiceFacade {
 
     /** The strategy is @Transient, so rebuild it before a loaded payment can refund. */
     private TicketPayment restore(TicketPayment payment) {
-        payment.setMethod(strategyFor(payment.getPaymentMethod()));
+        payment.setMethod(lookups.strategyFor(payment.getPaymentMethod(), payment.getTransactionRef()));
         return payment;
-    }
-
-    private PaymentStrategy strategyFor(PaymentMethod method) {
-        return switch (method) {
-            case CARD -> new CardPayment();
-            case CASH -> new CashPayment();
-            case CHECK -> new CheckPayment();
-        };
     }
 
     private EventCreator creatorFor(String type) {

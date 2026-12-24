@@ -18,7 +18,8 @@ import java.util.UUID;
  *   - payment: the DonationPayment (PAYMENTS box) that moved the money. The
  *     facade charges it first; process() refuses to run unless that payment
  *     is COMPLETED, so a gift is never recorded for money that never arrived.
- *   - transactionRefID: the reference printed on the receipt.
+ *   - transactionRefID: the reference printed on the receipt: the gateway's
+ *     for a card, a generated one for cash and checks.
  * ============================================================================
  */
 @Entity
@@ -50,7 +51,9 @@ public class MonetaryDonation extends Donation {
             throw new IllegalStateException("payment is " + payment.getStatus() + ", donation not recorded");
         }
         if (transactionRefID == null || transactionRefID.isBlank()) {
-            transactionRefID = "TXN-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+            transactionRefID = payment.getTransactionRef() != null
+                    ? payment.getTransactionRef()
+                    : "TXN-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         }
         notifyObservers("Thank you! Your donation of " + amount + " was received. Ref: " + transactionRefID);
     }

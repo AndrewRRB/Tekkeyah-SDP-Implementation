@@ -10,14 +10,14 @@ import com.tekkeyah.model.DTO.UserResponse;
 import com.tekkeyah.model.entity.BeneficiaryProfile;
 import com.tekkeyah.model.entity.Donation;
 import com.tekkeyah.model.entity.DonationPayment;
+import com.tekkeyah.model.entity.DonationType;
 import com.tekkeyah.model.entity.DonorProfile;
 import com.tekkeyah.model.entity.Payment;
+import com.tekkeyah.model.entity.PaymentMethod;
 import com.tekkeyah.model.entity.PaymentStatus;
 import com.tekkeyah.model.entity.Receipt;
 import com.tekkeyah.model.entity.TaxDocument;
 import com.tekkeyah.model.entity.User;
-import com.tekkeyah.model.enums.DonationType;
-import com.tekkeyah.model.enums.PaymentMethod;
 import com.tekkeyah.pattern.factory.DonationCreator;
 import com.tekkeyah.pattern.factory.DonationPaymentCreator;
 import com.tekkeyah.pattern.factory.PaymentCreator;
@@ -46,7 +46,7 @@ import java.util.Objects;
  *   1. load the donor's User (its NotificationStrategy restored) and make
  *      sure it has a DonorProfile
  *   2. if type.requiresPayment: donationCheckout.checkout(amount,
- *      PaymentMethod.getStrategy()); a refused charge stops here (HTTP 402)
+ *      lookups.strategyFor(method)); a refused charge stops here (HTTP 402)
  *   3. creator = type.getCreator(request, payment); creator observer = User
  *   4. donor.donate(creator) -> makeDonation(): create, attach, process,
  *      generateReceipt; the profile links the donation and adds to the total
@@ -73,23 +73,27 @@ public class DonationServiceFacade {
     private final DonationRepository donations;
     private final TaxDocumentRepository taxDocuments;
     private final PaymentCreator donationCheckout;
+    private final LookupTableService lookups;
 
     public DonationServiceFacade(UserService users,
                                  DonorProfileRepository donors,
                                  DonationRepository donations,
                                  TaxDocumentRepository taxDocuments,
-                                 DonationPaymentCreator donationCheckout) {
+                                 DonationPaymentCreator donationCheckout,
+                                 LookupTableService lookups) {
         this.users = users;
         this.donors = donors;
         this.donations = donations;
         this.taxDocuments = taxDocuments;
         this.donationCheckout = donationCheckout;
+        this.lookups = lookups;
     }
 
     // ------------------------------- donate --------------------------------
 
-    public DonationResponse donate(DonationType type, DonationRequest req) {
-        Objects.requireNonNull(type, "type is required");
+    /** kind is DonationType.MONETARY, MEAL or IN_KIND; the matching lookup row must be active. */
+    public DonationResponse donate(String kind, DonationRequest req) {
+        DonationType type = lookups.donationType(kind);
         if (req == null || req.donorId() == null) {
             throw new IllegalArgumentException("donorId is required");
         }
@@ -190,11 +194,12 @@ public class DonationServiceFacade {
         if (req.amount() == null || !(req.amount() > 0)) {
             throw new IllegalArgumentException("amount must be greater than 0");
         }
-        PaymentMethod method = PaymentMethod.from(req.paymentMethod());
-        Payment p = donationCheckout.checkout(req.amount(), method.getStrategy());
+        PaymentMethod method = lookups.paymentMethod(req.paymentMethod());
+        Payment p = donationCheckout.checkout(req.amount(), lookups.strategyFor(method, null));
         if (p.getStatus() != PaymentStatus.COMPLETED) {
-            throw new PaymentFailedException("payment by " + method + " was " + p.getStatus());
+            throw new PaymentFailedException("payment by " + method.getName() + " was " + p.getStatus());
         }
+        p.setPaymentMethod(method); // saved with the payment, so history can show it
         return (DonationPayment) p;
     }
 }

@@ -112,6 +112,8 @@ Tekkeyah-SDP-Implementation/
 | **Decorator** | Dynamically attaches additional responsibilities and permissions to volunteer roles. | `VolunteerRole` (Component), `BasicVolunteerRole` (Concrete Component), `VolunteerRoleDecorator` (Decorator), `DriverRole`, `CookRole` (Concrete Decorators). |
 | **Factory Method** | Encapsulates the instantiation and configuration of specialized event types. | `EventCreator` (Creator), `FundraiserCreator`, `OutreachCreator` (Concrete Creators), `EventCreator` (Product). |
 | **Proxy (protection)** | Checks the logged-in user's access rights before forwarding a user operation: an admin can manage everyone, anyone else only reaches their own record. | `UserService` (Subject), `RealUserService` (RealSubject), `UserServiceProxy` (Proxy). |
+| **State (Payment)** | Decides which payment actions are allowed: no double charge, no refund of an unpaid payment, retry after a failure. | `Payment` (Context), `PaymentState` (State), `PendingPaymentState`, `CompletedPaymentState`, `FailedPaymentState`, `RefundedPaymentState` (Concrete States). |
+| **Adapter (Payment gateway)** | Lets card payments use any gateway through one interface. Chosen by `payment.gateway` in `application.properties` (`sandbox` or `paymob`; both are simulated). | `PaymentGateway` (Target), `PaymentGatewayAdapter` (Adapter), `PaymobClient` (Adaptee), `SandboxPaymentGateway`. |
 | **Singleton** | Ensures a single shared instance for direct database operations. | `DatabaseConnection`. |
 
 ---

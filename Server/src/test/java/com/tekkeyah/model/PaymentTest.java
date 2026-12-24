@@ -1,6 +1,7 @@
 package com.tekkeyah.model;
 
 import com.tekkeyah.model.entity.*;
+import com.tekkeyah.pattern.adapter.SandboxPaymentGateway;
 import com.tekkeyah.pattern.factory.DonationPaymentCreator;
 import com.tekkeyah.pattern.factory.TicketPaymentCreator;
 import com.tekkeyah.pattern.strategy.CardPayment;
@@ -17,9 +18,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class PaymentTest {
 
+    private static CardPayment card(String lastFour) {
+        CardPayment card = new CardPayment(lastFour);
+        card.setGateway(new SandboxPaymentGateway());
+        return card;
+    }
+
     @Test
     void testCardPayment() {
-        CardPayment card = new CardPayment("1234");
+        CardPayment card = card("1234");
         assertEquals("1234", card.getCardLastFour());
         assertTrue(card.pay(100.0));
         assertFalse(card.pay(-5.0));
@@ -48,7 +55,7 @@ class PaymentTest {
     void testPaymentProcessAndObserverNotification() {
         DonationPayment payment = new DonationPayment();
         payment.setAmount(150.0);
-        payment.setMethod(new CardPayment("4321"));
+        payment.setMethod(card("4321"));
 
         List<String> messages = new ArrayList<>();
         Observer testObserver = (Observable source, Object msg) -> messages.add(String.valueOf(msg));
