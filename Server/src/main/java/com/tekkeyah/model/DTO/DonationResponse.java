@@ -22,12 +22,17 @@ public record DonationResponse(
         String paymentMethod,
         String status,
         String beneficiary,
+        String fundraiser,
         LocalDateTime timestamp) {
 
     public static DonationResponse from(Donation d) {
         Receipt r = d.getReceipt();
         String method = null;
         String status = "COMPLETED";
+        String fundraiser = null;
+        if (d instanceof MonetaryDonation m && m.getFundraiser() != null) {
+            fundraiser = m.getFundraiser().getTitle();
+        }
         if (d instanceof MonetaryDonation m && m.getPayment() != null) {
             status = m.getPayment().getStatus().name();
             if (m.getPayment().getPaymentMethod() != null) {
@@ -44,6 +49,7 @@ public record DonationResponse(
                 method,
                 status,
                 beneficiary,
+                fundraiser,
                 d.getDonatedAt());
     }
 }

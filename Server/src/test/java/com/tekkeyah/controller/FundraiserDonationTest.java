@@ -73,6 +73,7 @@ class FundraiserDonationTest {
     void aDonationRaisesTheFundraiserAndIsNamedOnTheReceipt() throws Exception {
         String json = giveMoney(40, winter).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.description", containsString("Winter Drive")))
+                .andExpect(jsonPath("$.fundraiser").value(winter.getTitle()))
                 .andReturn().getResponse().getContentAsString();
         mvc.perform(get("/api/events/" + winter.getEventID())).andExpect(jsonPath("$.amountRaised").value(40.0));
         mvc.perform(get("/api/donations/" + JsonPath.read(json, "$.donationId") + "/receipt")

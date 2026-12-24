@@ -25,7 +25,7 @@ const toReceiptRow = (donation) => ({
   type: donation.donationType,
   typeBadgeVariant: TYPE_BADGE_VARIANT[donation.donationType] || 'default',
   description: donation.description,
-  beneficiary: donation.beneficiary,
+  recipient: donation.beneficiary || donation.fundraiser,
   value: donation.amount,
   paymentMethod:
     PAYMENT_METHOD_LABEL[donation.paymentMethod] || DELIVERY_LABEL[donation.donationType] || 'Not recorded',
