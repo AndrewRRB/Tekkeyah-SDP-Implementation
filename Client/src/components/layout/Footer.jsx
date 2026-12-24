@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import './Footer.css';
 
 export default function Footer() {
@@ -14,7 +15,7 @@ export default function Footer() {
         </div>
 
         <nav className="tk-footer__links" aria-label="Legal and governance links">
-          <a href="#charter" className="tk-footer__link">Transparency Charter</a>
+          <Link to="/#charter" className="tk-footer__link">Transparency Charter</Link>
           <a href="#audits" className="tk-footer__link">Financial Audits</a>
           <a href="#privacy" className="tk-footer__link">Donor Privacy</a>
           <a href="#volunteer-code" className="tk-footer__link">Volunteer Code</a>

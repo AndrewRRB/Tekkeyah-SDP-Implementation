@@ -1,0 +1,370 @@
+/* Shared building blocks for the Volunteer Hub pages (forms, chips, tables). */
+
+.tk-vol-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.tk-vol-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.tk-vol-grid--wide-right {
+  grid-template-columns: minmax(280px, 2fr) 3fr;
+}
+
+.tk-vol-card__title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--tk-green-950);
+  margin-bottom: 0.25rem;
+}
+
+.tk-vol-card__subtitle {
+  font-size: 0.85rem;
+  color: var(--tk-text-muted);
+  margin-bottom: 1.25rem;
+}
+
+.tk-vol-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.1rem 0;
+  border-top: 1px solid var(--tk-border-light);
+}
+
+.tk-vol-section:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+
+.tk-vol-section__label {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--tk-green-950);
+}
+
+.tk-vol-section__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+/* Chips (toggle buttons) */
+.tk-vol-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.tk-vol-chip {
+  padding: 0.5rem 1rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  border: 1.5px solid var(--tk-border-light);
+  border-radius: var(--tk-radius-full);
+  background-color: var(--tk-surface-card);
+  color: var(--tk-text-primary);
+  transition: all var(--tk-transition-fast);
+}
+
+.tk-vol-chip:hover {
+  border-color: var(--tk-green-400);
+}
+
+.tk-vol-chip--active {
+  background-color: var(--tk-green-800);
+  border-color: var(--tk-green-800);
+  color: #fff;
+}
+
+/* Pill toggle (same look as the Giving Hub frequency toggle) */
+.tk-vol-toggle {
+  display: inline-flex;
+  padding: 4px;
+  background-color: #d1dfd6;
+  border-radius: var(--tk-radius-full);
+}
+
+.tk-vol-toggle__btn {
+  padding: 0.45rem 1.1rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--tk-text-secondary);
+  border-radius: var(--tk-radius-full);
+  transition: all var(--tk-transition-fast);
+}
+
+.tk-vol-toggle__btn--active {
+  background-color: var(--tk-surface-card);
+  color: var(--tk-green-950);
+  box-shadow: var(--tk-shadow-xs);
+}
+
+/* Fields */
+.tk-vol-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem;
+}
+
+.tk-vol-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.tk-vol-field--full {
+  grid-column: 1 / -1;
+}
+
+.tk-vol-field__label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--tk-text-primary);
+}
+
+.tk-vol-input {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 1.5px solid var(--tk-border-light);
+  border-radius: var(--tk-radius-md);
+  background-color: var(--tk-surface-card);
+  color: var(--tk-text-primary);
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color var(--tk-transition-fast);
+}
+
+.tk-vol-input:focus {
+  border-color: var(--tk-green-700);
+}
+
+.tk-vol-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+/* Messages */
+.tk-vol-alert {
+  padding: 0.8rem 1rem;
+  border-radius: var(--tk-radius-md);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.tk-vol-alert--error {
+  background-color: var(--tk-status-danger-bg);
+  color: var(--tk-status-danger-text);
+  border: 1px solid #f8bcbc;
+}
+
+.tk-vol-alert--success {
+  background-color: var(--tk-status-success-bg);
+  color: var(--tk-status-success-text);
+  border: 1px solid #bce1c7;
+}
+
+.tk-vol-alert--info {
+  background-color: var(--tk-status-info-bg);
+  color: var(--tk-status-info-text);
+  border: 1px solid #c2e2f6;
+}
+
+/* Tables (same look as the donation history table) */
+.tk-vol-table-container {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tk-vol-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.86rem;
+}
+
+.tk-vol-table th {
+  padding: 0.9rem 1.5rem;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--tk-text-muted);
+  background-color: #f6faf7;
+  border-bottom: 1px solid var(--tk-border-light);
+  white-space: nowrap;
+}
+
+.tk-vol-table td {
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--tk-border-light);
+  color: var(--tk-text-primary);
+  white-space: nowrap;
+}
+
+.tk-vol-table tr:hover td {
+  background-color: #f7fbf8;
+}
+
+.tk-vol-table__strong {
+  font-weight: 700;
+}
+
+.tk-vol-table__muted {
+  color: var(--tk-text-secondary);
+}
+
+.tk-vol-table__rank {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: var(--tk-green-100);
+  color: var(--tk-green-900);
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tk-vol-table-card__header {
+  padding: 1.5rem 2rem;
+  border-bottom: 1px solid var(--tk-border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.tk-vol-table-card__footer {
+  padding: 1rem 1.75rem;
+  background-color: #f6faf7;
+  border-top: 1px solid var(--tk-border-light);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--tk-text-muted);
+}
+
+.tk-vol-empty-wrap {
+  padding: 2rem 1.5rem;
+}
+
+/* Selectable list item (tasks / programs) */
+.tk-vol-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.tk-vol-item {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 1.15rem;
+  border: 2px solid var(--tk-border-light);
+  border-radius: var(--tk-radius-lg);
+  background-color: var(--tk-surface-card);
+  white-space: normal;
+  transition: all var(--tk-transition-fast);
+}
+
+.tk-vol-item:hover {
+  border-color: var(--tk-green-400);
+}
+
+.tk-vol-item--active {
+  border-color: var(--tk-green-800);
+  background-color: var(--tk-green-50);
+}
+
+.tk-vol-item__title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--tk-text-primary);
+}
+
+.tk-vol-item__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  font-size: 0.8rem;
+  color: var(--tk-text-muted);
+}
+
+.tk-vol-fade {
+  animation: tk-vol-fade 0.25s ease-out;
+}
+
+@keyframes tk-vol-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 900px) {
+  .tk-vol-grid,
+  .tk-vol-grid--wide-right,
+  .tk-vol-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Page shell (same layout as the Giving Hub page) */
+.tk-vol-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  width: 100%;
+  background-color: var(--tk-surface-page);
+}
+
+.tk-vol-main {
+  flex-grow: 1;
+  width: 100%;
+  padding: 3.5rem 1.5rem 5.5rem;
+}
+
+.tk-vol-container {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.tk-vol-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.tk-vol-toolbar__picker {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--tk-text-secondary);
+}
+
+.tk-vol-toolbar__picker .tk-vol-input {
+  min-width: 220px;
+}

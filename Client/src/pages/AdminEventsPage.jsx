@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import AdminLayout from '../components/admin/AdminLayout';
 import Button from '../components/common/Button';
 import Card from '../components/common/Card';
 import CreateEventForm from '../components/events/CreateEventForm';
-import EventsLayout from '../components/events/EventsLayout';
 import ManageEventPanel from '../components/events/ManageEventPanel';
 import { eventService } from '../services/eventService';
 import { EVENT_STATUS } from '../utils/event';
+import '../components/events/EventsLayout.css'; // the message styles of the form and the panel
 import './AdminEventsPage.css';
 
 export default function AdminEventsPage({ user }) {
@@ -33,21 +33,19 @@ export default function AdminEventsPage({ user }) {
   const selected = events.find((e) => e.id === selectedId);
 
   return (
-    <EventsLayout user={user}>
-      <Link to="/events" className="tk-events-back">
-        <ArrowLeft size={16} aria-hidden="true" /> All events
-      </Link>
-      <div className="tk-events-header">
-        <h1 className="tk-events-title">Manage events</h1>
-        {selected && (
+    <AdminLayout
+      user={user}
+      subtitle="Schedule events and run them from start to finish."
+      actions={
+        selected && (
           <Button iconLeft={<Plus size={17} />} onClick={() => setSelectedId(null)}>
             New event
           </Button>
-        )}
-      </div>
-
+        )
+      }
+    >
       {error && (
-        <p className="tk-events-message tk-events-message--error" role="alert">
+        <p className="tk-admin-notice tk-admin-notice--error" role="alert">
           Could not load events: {error}
         </p>
       )}
@@ -85,6 +83,6 @@ export default function AdminEventsPage({ user }) {
           )}
         </Card>
       </div>
-    </EventsLayout>
+    </AdminLayout>
   );
 }

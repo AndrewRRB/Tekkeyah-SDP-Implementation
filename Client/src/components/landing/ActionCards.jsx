@@ -6,8 +6,10 @@ import Badge from '../common/Badge';
 import Button from '../common/Button';
 import './ActionCards.css';
 
-export default function ActionCards() {
+export default function ActionCards({ user }) {
   const navigate = useNavigate();
+  // Signed in: add the role on the account page. Otherwise: sign up with it.
+  const joinAs = (role) => navigate(user ? '/account' : '/auth', { state: { role } });
   const [selectedAmount, setSelectedAmount] = useState(50);
 
   const amounts = [25, 50, 100, 250];
@@ -105,7 +107,7 @@ export default function ActionCards() {
             fullWidth
             size="md"
             iconRight={<ArrowRight size={16} />}
-            onClick={() => navigate('/auth')}
+            onClick={() => joinAs('VOLUNTEER')}
           >
             Join Volunteer Network
           </Button>
@@ -143,7 +145,7 @@ export default function ActionCards() {
             fullWidth
             size="md"
             iconRight={<ArrowRight size={16} />}
-            onClick={() => navigate('/auth')}
+            onClick={() => joinAs('BENEFICIARY')}
           >
             Learn About Family Aid
           </Button>

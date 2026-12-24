@@ -86,15 +86,19 @@ export const validateCard = ({ brand, holderName, number, expiry, cvv }, today =
   return errors;
 };
 
-/** Shape the server expects (CardDetails record). */
-export const toCardPayload = ({ brand, holderName, number, expiry, cvv }) => {
-  const [month, year] = digitsOnly(expiry).match(/^(\d{2})(\d{2})$/).slice(1).map(Number);
+/** The test card the fake bank always declines. Same number as Stripe's. */
+const DECLINED_TEST_CARD = '4000000000000002';
+
+/**
+ * Swaps the card for a token, so the number, expiry and CVV never leave the browser.
+ * With a real bank company, its own script does this and returns the token.
+ */
+export const tokenizeCard = ({ number }) => {
+  const digits = digitsOnly(number);
+  const cardLastFour = digits.slice(-4);
   return {
-    brand,
-    holderName: holderName.trim(),
-    number: digitsOnly(number),
-    expiryMonth: month,
-    expiryYear: 2000 + year,
-    cvv,
+    // The names SandboxPaymentGateway knows on the server
+    cardToken: digits === DECLINED_TEST_CARD ? 'tok_declined' : `tok_${cardLastFour}`,
+    cardLastFour,
   };
 };

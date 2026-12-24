@@ -82,9 +82,9 @@ export default function ReceiptModal({ isOpen, onClose, receipt }) {
           </div>
 
           <div className="tk-receipt-modal__row">
-            <span className="tk-receipt-modal__label">Beneficiary</span>
+            <span className="tk-receipt-modal__label">Given to</span>
             <span className="tk-receipt-modal__value">
-              {receipt.beneficiary || 'General Community Relief Fund'}
+              {receipt.recipient || 'General Community Relief Fund'}
             </span>
           </div>
 

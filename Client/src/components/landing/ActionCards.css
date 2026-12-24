@@ -159,6 +159,13 @@
 
 @media (max-width: 960px) {
   .tk-action-cards-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .tk-action-card__title,
+  .tk-action-card__shift-role {
+    white-space: normal;
   }
 }

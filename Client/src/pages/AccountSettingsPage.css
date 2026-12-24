@@ -472,20 +472,6 @@
   gap: 0.75rem;
 }
 
-.tk-settings-role {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  padding: 0.9rem 1rem;
-  border-radius: var(--tk-radius-lg);
-  background-color: var(--tk-surface-card-subtle);
-  box-shadow: inset 0 0 0 1px var(--tk-border-card);
-}
-
-.tk-settings-role--off {
-  opacity: 0.7;
-}
-
 .tk-settings-role__icon {
   display: flex;
   align-items: center;
@@ -516,21 +502,6 @@
   font-size: 0.79rem;
   color: var(--tk-text-muted);
   font-variant-numeric: tabular-nums;
-}
-
-.tk-settings-role__badge {
-  flex-shrink: 0;
-  padding: 0.2rem 0.6rem;
-  border-radius: var(--tk-radius-full);
-  font-size: 0.72rem;
-  font-weight: 700;
-  background-color: var(--tk-surface-inset);
-  color: var(--tk-text-muted);
-}
-
-.tk-settings-role__badge--on {
-  background-color: var(--tk-status-success-bg);
-  color: var(--tk-status-success-text);
 }
 
 /* Delete modal */

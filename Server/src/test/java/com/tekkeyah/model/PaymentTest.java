@@ -3,6 +3,7 @@ package com.tekkeyah.model;
 import com.tekkeyah.model.entity.*;
 import com.tekkeyah.pattern.factory.DonationPaymentCreator;
 import com.tekkeyah.pattern.factory.TicketPaymentCreator;
+import com.tekkeyah.pattern.adapter.SandboxPaymentGateway;
 import com.tekkeyah.pattern.strategy.CardPayment;
 import com.tekkeyah.pattern.strategy.CashPayment;
 import com.tekkeyah.pattern.strategy.CheckPayment;
@@ -19,7 +20,8 @@ class PaymentTest {
 
     @Test
     void testCardPayment() {
-        CardPayment card = new CardPayment("1234");
+        CardPayment card = new CardPayment(new SandboxPaymentGateway());
+        card.setCardLastFour("1234");
         assertEquals("1234", card.getCardLastFour());
         assertTrue(card.pay(100.0));
         assertFalse(card.pay(-5.0));
@@ -48,7 +50,7 @@ class PaymentTest {
     void testPaymentProcessAndObserverNotification() {
         DonationPayment payment = new DonationPayment();
         payment.setAmount(150.0);
-        payment.setMethod(new CardPayment("4321"));
+        payment.setMethod(new CardPayment(new SandboxPaymentGateway()));
 
         List<String> messages = new ArrayList<>();
         Observer testObserver = (Observable source, Object msg) -> messages.add(String.valueOf(msg));

@@ -1,0 +1,102 @@
+package com.tekkeyah.controller;
+
+import com.jayway.jsonpath.JsonPath;
+import com.tekkeyah.model.entity.Admin;
+import com.tekkeyah.model.entity.User;
+import com.tekkeyah.repository.UserRepository;
+import com.tekkeyah.security.LoginTokens;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Transactional;
+
+import static org.springframework.http.HttpMethod.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Who may use the volunteer, task and program endpoints, decided by the login token. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
+class VolunteerAccessTest {
+
+    @Autowired private MockMvc mvc;
+    @Autowired private UserRepository users;
+    @Autowired private LoginTokens loginTokens;
+
+    private String admin;
+    private String mona;
+    private String omar;
+    private int monaId;
+    private int taskId;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        admin = loginTokens.issue(users.save(new Admin("Adam", "adam@volunteers.test", null, null)).getUserID());
+        User m = new User("Mona", "mona@volunteers.test", null, null);
+        m.becomeVolunteer();
+        monaId = users.save(m).getUserID();
+        mona = loginTokens.issue(monaId);
+        omar = loginTokens.issue(users.save(new User("Omar", "omar@volunteers.test", null, null)).getUserID());
+
+        call(PUT, "/api/volunteers/" + monaId + "/skills", mona, "{\"skills\":[\"COOKING\"]}").andExpect(status().isOk());
+        String json = call(POST, "/api/tasks", admin, "{\"title\":\"Cook lunch\",\"requiredSkills\":[\"COOKING\"],\"slots\":2}")
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        taskId = JsonPath.read(json, "$.id");
+    }
+
+    private ResultActions call(HttpMethod method, String path, String token, String body) throws Exception {
+        return mvc.perform(request(method, path).header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test
+    void volunteersOnlyChangeTheirOwnProfile() throws Exception {
+        String me = "/api/volunteers/" + monaId;
+        call(GET, me, "made-up", "").andExpect(status().isUnauthorized());
+        call(GET, me, omar, "").andExpect(status().isForbidden());
+        call(PUT, me + "/availability", omar, "{\"available\":false}").andExpect(status().isForbidden());
+        call(PUT, me + "/preferences", mona, "{\"eventTypes\":[\"Workshop\"]}")
+                .andExpect(jsonPath("$.preferredEventTypes[0]").value("Workshop"));
+        call(GET, me, admin, "").andExpect(jsonPath("$.roleTitle").value("Volunteer, Cook"));
+
+        call(GET, "/api/volunteers", mona, "").andExpect(status().isForbidden());
+        call(GET, "/api/volunteers", admin, "").andExpect(status().isOk());
+    }
+
+    @Test
+    void onlyAnAdminRunsTasks() throws Exception {
+        String task = "/api/tasks/" + taskId;
+        call(POST, "/api/tasks", mona, "{\"title\":\"x\",\"slots\":1}").andExpect(status().isForbidden());
+        call(GET, task + "/eligible", mona, "").andExpect(status().isForbidden());
+        call(POST, task + "/notify", mona, "").andExpect(status().isForbidden());
+        call(POST, task + "/complete", mona, "").andExpect(status().isForbidden());
+        call(GET, "/api/tasks", "made-up", "").andExpect(status().isUnauthorized());
+
+        call(GET, task + "/eligible", admin, "").andExpect(jsonPath("$[0].userId").value(monaId));
+    }
+
+    @Test
+    void volunteersOnlySignThemselvesUp() throws Exception {
+        String signups = "/api/tasks/" + taskId + "/signups";
+        String body = "{\"volunteerUserId\":" + monaId + ",\"start\":\"2099-01-01T10:00\",\"end\":\"2099-01-01T12:00\"}";
+        call(POST, signups, omar, body).andExpect(status().isForbidden());
+        call(POST, signups, mona, body).andExpect(status().isCreated());
+        call(DELETE, signups + "/" + monaId, omar, "").andExpect(status().isForbidden());
+        call(DELETE, signups + "/" + monaId, mona, "").andExpect(status().isOk());
+    }
+
+    @Test
+    void programsAreForAdmins() throws Exception {
+        call(POST, "/api/programs", mona, "{\"name\":\"Parcels\"}").andExpect(status().isForbidden());
+        call(GET, "/api/distributions", mona, "").andExpect(status().isForbidden());
+        call(POST, "/api/programs", admin, "{\"name\":\"Parcels\"}").andExpect(status().isCreated());
+    }
+}

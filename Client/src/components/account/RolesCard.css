@@ -1,0 +1,79 @@
+/* Used inside a .tk-settings-card on the account page */
+.tk-role {
+  padding: 0.9rem 1rem;
+  border-radius: var(--tk-radius-lg);
+  background-color: var(--tk-surface-card-subtle);
+  box-shadow: inset 0 0 0 1px var(--tk-border-card);
+}
+
+.tk-role--asked {
+  box-shadow: inset 0 0 0 2px var(--tk-green-600);
+}
+
+.tk-role__head {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.tk-role__body {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  font-size: 0.86rem;
+  color: var(--tk-text-secondary);
+}
+
+p.tk-role__body {
+  display: block;
+}
+
+.tk-role__body a {
+  font-weight: 700;
+  color: var(--tk-green-800);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tk-role__skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  border: none;
+}
+
+.tk-role__skills legend {
+  margin-bottom: 0.45rem;
+  font-weight: 700;
+  color: var(--tk-text-primary);
+}
+
+.tk-role__skill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 28px;
+  font-weight: 600;
+}
+
+.tk-role__skill input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--tk-green-800);
+}
+
+.tk-role__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.tk-role__needs {
+  padding-left: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.tk-role__add {
+  display: flex;
+  gap: 0.6rem;
+}

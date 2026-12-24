@@ -5,22 +5,30 @@ import com.tekkeyah.exception.ResourceNotFoundException;
 import com.tekkeyah.model.DTO.BeneficiaryOption;
 import com.tekkeyah.model.DTO.DonationRequest;
 import com.tekkeyah.model.DTO.DonationResponse;
+import com.tekkeyah.model.DTO.LedgerStatsResponse;
 import com.tekkeyah.model.DTO.TaxDocumentResponse;
 import com.tekkeyah.model.DTO.UserResponse;
 import com.tekkeyah.model.entity.BeneficiaryProfile;
 import com.tekkeyah.model.entity.Donation;
 import com.tekkeyah.model.entity.DonationPayment;
-import com.tekkeyah.model.entity.DonationType;
 import com.tekkeyah.model.entity.DonorProfile;
+import com.tekkeyah.model.entity.Fundraiser;
+import com.tekkeyah.model.entity.MonetaryDonation;
 import com.tekkeyah.model.entity.Payment;
 import com.tekkeyah.model.entity.PaymentStatus;
 import com.tekkeyah.model.entity.Receipt;
 import com.tekkeyah.model.entity.TaxDocument;
 import com.tekkeyah.model.entity.User;
+import com.tekkeyah.model.enums.DonationType;
 import com.tekkeyah.model.enums.PaymentMethod;
+import com.tekkeyah.model.lookup.LookupType;
+import com.tekkeyah.pattern.adapter.PaymentGateway;
+import com.tekkeyah.pattern.facade.EventServiceFacade;
 import com.tekkeyah.pattern.factory.DonationCreator;
 import com.tekkeyah.pattern.factory.DonationPaymentCreator;
 import com.tekkeyah.pattern.factory.PaymentCreator;
+import com.tekkeyah.pattern.strategy.CardPayment;
+import com.tekkeyah.pattern.strategy.PaymentStrategy;
 import com.tekkeyah.repository.DonationRepository;
 import com.tekkeyah.repository.DonorProfileRepository;
 import com.tekkeyah.repository.TaxDocumentRepository;
@@ -50,7 +58,8 @@ import java.util.Objects;
  *   3. creator = type.getCreator(request, payment); creator observer = User
  *   4. donor.donate(creator) -> makeDonation(): create, attach, process,
  *      generateReceipt; the profile links the donation and adds to the total
- *   5. optional beneficiary.receive(donation); save
+ *   5. optional beneficiary.receive(donation) and donation.giveTo(fundraiser);
+ *      save. Both are looked up before step 2, so a wrong one costs nothing.
  *
  * DIFFERENCES FROM THE DIAGRAM'S NOTE (on purpose)
  *   - Payment is charged BEFORE the donation is processed. The note charges
@@ -60,8 +69,8 @@ import java.util.Objects;
  *     calls generateReceipt() again in step 4.
  *   - The total is updated by DonorProfile.donate(), not by the facade
  *     writing donor.totalDonated.
- *   - Donors and beneficiaries are passed as user ids: there is no login yet,
- *     so the controller cannot take "the current user" from a session.
+ *   - Donors and beneficiaries are passed as user ids: the controller has
+ *     already checked them against the login token.
  * ============================================================================
  */
 @Service
@@ -73,33 +82,40 @@ public class DonationServiceFacade {
     private final DonationRepository donations;
     private final TaxDocumentRepository taxDocuments;
     private final PaymentCreator donationCheckout;
+    private final PaymentGateway gateway;
     private final LookupTableService lookups;
+    private final EventServiceFacade events;
 
     public DonationServiceFacade(UserService users,
                                  DonorProfileRepository donors,
                                  DonationRepository donations,
                                  TaxDocumentRepository taxDocuments,
                                  DonationPaymentCreator donationCheckout,
-                                 LookupTableService lookups) {
+                                 PaymentGateway gateway,
+                                 LookupTableService lookups,
+                                 EventServiceFacade events) {
         this.users = users;
         this.donors = donors;
         this.donations = donations;
         this.taxDocuments = taxDocuments;
         this.donationCheckout = donationCheckout;
+        this.gateway = gateway;
         this.lookups = lookups;
+        this.events = events;
     }
 
     // ------------------------------- donate --------------------------------
 
-    /** kind is DonationType.MONETARY, MEAL or IN_KIND; the matching lookup row must be active. */
-    public DonationResponse donate(String kind, DonationRequest req) {
-        DonationType type = lookups.donationType(kind);
+    public DonationResponse donate(DonationType type, DonationRequest req) {
+        Objects.requireNonNull(type, "type is required");
         if (req == null || req.donorId() == null) {
             throw new IllegalArgumentException("donorId is required");
         }
+        lookups.requireAvailable(LookupType.DONATION_TYPE, type.name());
         User user = users.findUser(req.donorId());
         DonorProfile donor = donorProfileOf(user);
         BeneficiaryProfile beneficiary = beneficiaryOf(req.beneficiaryId());
+        Fundraiser fundraiser = fundraiserOf(type, req.fundraiserId());
 
         DonationPayment payment = type.requiresPayment() ? charge(req) : null;
 
@@ -108,6 +124,9 @@ public class DonationServiceFacade {
         Donation donation = donor.donate(creator);
         if (beneficiary != null) {
             beneficiary.receive(donation);
+        }
+        if (fundraiser != null) {
+            ((MonetaryDonation) donation).giveTo(fundraiser);
         }
         return DonationResponse.from(donations.save(donation));
     }
@@ -137,13 +156,20 @@ public class DonationServiceFacade {
         return r.generate();
     }
 
-    /** Users a donation can be directed to (their id is DonationRequest.beneficiaryId). */
+    /** Verified beneficiaries, the ones a donation can go to (their id is DonationRequest.beneficiaryId). */
     @Transactional(readOnly = true)
     public List<BeneficiaryOption> getBeneficiaries() {
         return users.getAllUsers().stream()
-                .filter(UserResponse::beneficiary)
+                .filter(UserResponse::verified)
                 .map(u -> new BeneficiaryOption(u.id(), u.name()))
                 .toList();
+    }
+
+    /** The public totals on the landing page. */
+    @Transactional(readOnly = true)
+    public LedgerStatsResponse getLedgerStats() {
+        return new LedgerStatsResponse(donations.totalMoney(), donations.totalFoodKg(),
+                donations.count(), donations.countVolunteers());
     }
 
     // ---------------------------- tax document -----------------------------
@@ -187,7 +213,20 @@ public class DonationServiceFacade {
         if (b == null) {
             throw new IllegalArgumentException("user " + beneficiaryUserId + " is not a beneficiary");
         }
+        if (!b.isVerified()) {
+            throw new IllegalStateException("this beneficiary has not been verified yet");
+        }
         return b;
+    }
+
+    private Fundraiser fundraiserOf(DonationType type, Integer fundraiserId) {
+        if (fundraiserId == null) {
+            return null;
+        }
+        if (type != DonationType.MONETARY) {
+            throw new IllegalArgumentException("only a monetary donation can go to a fundraiser");
+        }
+        return events.openFundraiser(fundraiserId);
     }
 
     private DonationPayment charge(DonationRequest req) {
@@ -195,10 +234,23 @@ public class DonationServiceFacade {
             throw new IllegalArgumentException("amount must be greater than 0");
         }
         PaymentMethod method = PaymentMethod.from(req.paymentMethod());
-        Payment p = donationCheckout.checkout(req.amount(), method.getStrategy());
+        lookups.requireAvailable(LookupType.PAYMENT_METHOD, method.name());
+        PaymentStrategy strategy = method == PaymentMethod.CARD ? cardFrom(req) : method.getStrategy();
+        Payment p = donationCheckout.checkout(req.amount(), strategy);
+        p.setPaymentMethod(method); // this and the digits are saved when the transaction ends
+        if (strategy instanceof CardPayment card) {
+            p.setCardLastFour(card.getCardLastFour());
+        }
         if (p.getStatus() != PaymentStatus.COMPLETED) {
-            throw new PaymentFailedException("payment by " + method + " was " + p.getStatus());
+            throw new PaymentFailedException();
         }
         return (DonationPayment) p;
+    }
+
+    private CardPayment cardFrom(DonationRequest req) {
+        CardPayment card = new CardPayment(gateway);
+        card.setCardToken(req.cardToken());
+        card.setCardLastFour(req.cardLastFour());
+        return card;
     }
 }

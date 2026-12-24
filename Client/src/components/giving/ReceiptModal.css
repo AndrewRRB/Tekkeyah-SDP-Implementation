@@ -74,7 +74,8 @@
 .tk-receipt-modal__value {
   color: var(--tk-text-primary);
   font-weight: 700;
-  white-space: nowrap;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 
 .tk-receipt-modal__value--mono {

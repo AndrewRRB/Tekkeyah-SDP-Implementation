@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Calendar, Ticket, Users } from 'lucide-react';
 import Badge from '../common/Badge';
 import Card from '../common/Card';
+import PaymentBadge from '../common/PaymentBadge';
 import { EVENT_STATUS, formatDateTime, formatPrice, formatSeats } from '../../utils/event';
 import './EventCard.css';
 
@@ -17,6 +18,7 @@ export default function EventCard({ event, registration }) {
           <Badge size="sm" variant={status.variant}>
             {status.label}
           </Badge>
+          <PaymentBadge status={registration?.paymentStatus} />
           {registration?.attended && (
             <Badge size="sm" variant="info">
               Attended

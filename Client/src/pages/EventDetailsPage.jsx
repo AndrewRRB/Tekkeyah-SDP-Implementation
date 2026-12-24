@@ -1,15 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, HandHeart } from 'lucide-react';
 import Badge from '../components/common/Badge';
 import Button from '../components/common/Button';
 import Card from '../components/common/Card';
 import Modal from '../components/common/Modal';
+import PaymentBadge from '../components/common/PaymentBadge';
 import EventsLayout from '../components/events/EventsLayout';
 import TicketPaymentModal from '../components/events/TicketPaymentModal';
 import { eventService } from '../services/eventService';
 import { EVENT_STATUS, formatDateTime, formatMoney, formatPrice, formatSeats } from '../utils/event';
 import './EventDetailsPage.css';
+
+// After a cancelled event, a ticket that is still COMPLETED is one the bank did not refund
+const REFUND_NOTE = {
+  REFUNDED: ' Your ticket was refunded.',
+  COMPLETED: ' Your refund has not gone through yet.',
+};
 
 export default function EventDetailsPage({ user }) {
   const { id } = useParams();
@@ -26,6 +33,7 @@ export default function EventDetailsPage({ user }) {
 
 function EventDetails({ id, user }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [event, setEvent] = useState(null);
   const [registration, setRegistration] = useState(null); // this user's, if any
   const [loadError, setLoadError] = useState(null);
@@ -37,10 +45,10 @@ function EventDetails({ id, user }) {
 
   const load = useCallback(
     () =>
-      Promise.all([eventService.getEvent(id), userId ? eventService.getRegistrations(id) : []])
-        .then(([freshEvent, registrations]) => {
+      Promise.all([eventService.getEvent(id), userId ? eventService.getMyEvents(userId) : []])
+        .then(([freshEvent, myEvents]) => {
           setEvent(freshEvent);
-          setRegistration(registrations.find((r) => r.userId === userId) || null);
+          setRegistration(myEvents.find((mine) => mine.event.id === freshEvent.id)?.registration || null);
           setLoadError(null);
         })
         .catch((err) => setLoadError(err.message)),
@@ -53,8 +61,8 @@ function EventDetails({ id, user }) {
 
   const closeDialog = useCallback(() => setDialog(null), []);
 
-  const register = async (paymentMethod) => {
-    const saved = await eventService.register(id, userId, paymentMethod);
+  const register = async (paymentMethod, card) => {
+    const saved = await eventService.register(id, userId, paymentMethod, card);
     setDialog(null);
     setActionError(null);
     setNotice(saved.seatNumber ? `You're registered. Your seat is ${saved.seatNumber}.` : "You're registered.");
@@ -77,7 +85,7 @@ function EventDetails({ id, user }) {
   };
 
   const handleRegister = () => {
-    if (!user) navigate('/auth');
+    if (!user) navigate('/auth', { state: { from: location } });
     else if (event.ticketPrice > 0) setDialog('PAY');
     else run(() => register(null));
   };
@@ -87,7 +95,7 @@ function EventDetails({ id, user }) {
     run(async () => {
       await eventService.cancelRegistration(id, userId);
       setNotice(
-        registration.pricePaid > 0
+        registration.paymentStatus === 'COMPLETED'
           ? `Registration cancelled. ${formatMoney(registration.pricePaid)} was refunded.`
           : 'Registration cancelled.',
       );
@@ -124,6 +132,7 @@ function EventDetails({ id, user }) {
           <Badge size="sm" variant={status.variant}>
             {status.label}
           </Badge>
+          <PaymentBadge status={registration?.paymentStatus} />
         </div>
         <h1 className="tk-events-title">{event.title}</h1>
         {event.description && <p className="tk-event-details__desc">{event.description}</p>}
@@ -154,6 +163,15 @@ function EventDetails({ id, user }) {
             </div>
           </div>
         )}
+        {event.type === 'Fundraiser' && (isOpen || event.status === 'ONGOING') && (
+          <Button
+            variant="outline"
+            iconLeft={<HandHeart size={17} />}
+            onClick={() => navigate('/giving-hub', { state: { fundraiserId: event.id } })}
+          >
+            Donate to this fundraiser
+          </Button>
+        )}
       </Card>
 
       <Card padding="lg" className="tk-event-details__ticket">
@@ -168,7 +186,7 @@ function EventDetails({ id, user }) {
         {registration && !notice && (
           <p className="tk-event-details__mine">
             {event.status === 'CANCELLED'
-              ? `This event was cancelled.${registration.pricePaid > 0 ? ' Your ticket was refunded.' : ''}`
+              ? `This event was cancelled.${REFUND_NOTE[registration.paymentStatus] || ''}`
               : `You're registered${registration.seatNumber ? `, seat ${registration.seatNumber}` : ''}.`}
           </p>
         )}
@@ -194,7 +212,7 @@ function EventDetails({ id, user }) {
         onClose={closeDialog}
         title="Cancel your registration?"
         subtitle={
-          registration?.pricePaid > 0
+          registration?.paymentStatus === 'COMPLETED'
             ? `You'll lose your seat and get ${formatMoney(registration.pricePaid)} back.`
             : "You'll lose your seat."
         }

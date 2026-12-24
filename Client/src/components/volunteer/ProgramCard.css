@@ -1,0 +1,50 @@
+.tk-program-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.tk-program-card__top {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.tk-program-card__top .tk-vol-card__title {
+  margin-bottom: 0.1rem;
+}
+
+.tk-program-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: var(--tk-radius-md);
+  background-color: var(--tk-green-50);
+  color: var(--tk-green-800);
+}
+
+.tk-program-card__row {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.tk-program-card__row .tk-vol-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.tk-program-card__row .tk-program-card__qty {
+  flex: 0 0 90px;
+}
+
+.tk-program-card__distribute {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--tk-border-light);
+}

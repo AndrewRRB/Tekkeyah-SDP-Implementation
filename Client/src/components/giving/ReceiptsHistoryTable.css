@@ -204,16 +204,3 @@
   font-weight: 600;
   white-space: nowrap;
 }
-
-.tk-history-card__lifetime-link {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-weight: 700;
-  color: var(--tk-green-800);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.tk-history-card__lifetime-link:hover {
-  text-decoration: underline;
-}

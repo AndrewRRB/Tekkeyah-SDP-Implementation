@@ -3,7 +3,6 @@ package com.tekkeyah.model;
 import com.tekkeyah.model.DTO.DonationRequest;
 import com.tekkeyah.model.entity.Donation;
 import com.tekkeyah.model.entity.DonationPayment;
-import com.tekkeyah.model.entity.DonationType;
 import com.tekkeyah.model.entity.DonorProfile;
 import com.tekkeyah.model.entity.InKindDonation;
 import com.tekkeyah.model.entity.MealDonation;
@@ -11,12 +10,14 @@ import com.tekkeyah.model.entity.MonetaryDonation;
 import com.tekkeyah.model.entity.Receipt;
 import com.tekkeyah.model.entity.TaxDocument;
 import com.tekkeyah.model.entity.User;
+import com.tekkeyah.model.enums.DonationType;
 import com.tekkeyah.model.enums.PaymentMethod;
 import com.tekkeyah.pattern.factory.DonationCreator;
 import com.tekkeyah.pattern.factory.InKindDonationCreator;
 import com.tekkeyah.pattern.factory.MealDonationCreator;
 import com.tekkeyah.pattern.factory.MonetaryDonationCreator;
 import com.tekkeyah.pattern.observer.Subject;
+import com.tekkeyah.pattern.adapter.SandboxPaymentGateway;
 import com.tekkeyah.pattern.strategy.CardPayment;
 import com.tekkeyah.pattern.strategy.CashPayment;
 import org.junit.jupiter.api.Test;
@@ -31,17 +32,13 @@ import static org.junit.jupiter.api.Assertions.*;
 class DonationTest {
 
     private static DonationPayment paidPayment(double amount) {
-        DonationPayment p = new DonationPayment(amount, new CardPayment("4242"));
+        DonationPayment p = new DonationPayment(amount, new CardPayment(new SandboxPaymentGateway()));
         p.process();
         return p;
     }
 
     private static DonorProfile donor(String name) {
         return new User(name, name.toLowerCase() + "@example.com", null, null).becomeDonor();
-    }
-
-    private static DonationType type(String kind, boolean requiresPayment) {
-        return new DonationType(kind, kind, null, requiresPayment);
     }
 
     // ---------------------------- Factory Method ---------------------------
@@ -55,11 +52,12 @@ class DonationTest {
 
     @Test
     void donationTypePicksTheMatchingCreator() {
-        DonationRequest req = new DonationRequest(1, null, 75.0, "CARD", "Soup", 4.0, 60.0, List.of("Heater"), 90.0);
-        assertInstanceOf(MonetaryDonationCreator.class, type(DonationType.MONETARY, true).getCreator(req, paidPayment(75)));
-        assertInstanceOf(MealDonationCreator.class, type(DonationType.MEAL, false).getCreator(req, null));
-        assertInstanceOf(InKindDonationCreator.class, type(DonationType.IN_KIND, false).getCreator(req, null));
-        assertThrows(IllegalStateException.class, () -> type("CRYPTO", false).getCreator(req, null));
+        DonationRequest req = new DonationRequest(1, null, 75.0, "CARD", "Soup", 4.0, 60.0, List.of("Heater"), 90.0, null, null, null);
+        assertInstanceOf(MonetaryDonationCreator.class, DonationType.MONETARY.getCreator(req, paidPayment(75)));
+        assertInstanceOf(MealDonationCreator.class, DonationType.MEAL.getCreator(req, null));
+        assertInstanceOf(InKindDonationCreator.class, DonationType.IN_KIND.getCreator(req, null));
+        assertTrue(DonationType.MONETARY.requiresPayment());
+        assertFalse(DonationType.MEAL.requiresPayment());
     }
 
     @Test

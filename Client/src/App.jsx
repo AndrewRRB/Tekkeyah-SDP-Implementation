@@ -1,14 +1,19 @@
 import { useCallback, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import LandingPage from './pages/LandingPage';
-import AuthPage from './pages/AuthPage';
 import GivingHubPage from './pages/GivingHubPage';
+import VolunteerHubPage from './pages/VolunteerHubPage';
+import TaskBoardPage from './pages/TaskBoardPage';
+import ProgramsPage from './pages/ProgramsPage';
 import NotFoundPage from './pages/NotFoundPage';
 import AccountSettingsPage from './pages/AccountSettingsPage';
+import AdminPage from './pages/AdminPage';
+import AdminUsersPage from './pages/AdminUsersPage';
 import EventsPage from './pages/EventsPage';
 import MyEventsPage from './pages/MyEventsPage';
 import EventDetailsPage from './pages/EventDetailsPage';
 import AdminEventsPage from './pages/AdminEventsPage';
+import { RequireUser, SignInRoute } from './components/auth/RouteGuards';
 import { authService } from './services/authService';
 
 // Only sessions returned by the backend (numeric user id) with a login token are valid.
@@ -41,30 +46,81 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<LandingPage user={user} />} />
-        <Route path="/auth" element={<AuthPage onAuthSuccess={handleAuthSuccess} />} />
+        <Route path="/auth" element={<SignInRoute user={user} onAuthSuccess={handleAuthSuccess} />} />
+        <Route path="/events" element={<EventsPage user={user} />} />
+        <Route path="/events/:id" element={<EventDetailsPage user={user} />} />
+        <Route
+          path="/my-events"
+          element={
+            <RequireUser user={user}>
+              <MyEventsPage user={user} />
+            </RequireUser>
+          }
+        />
         <Route
           path="/giving-hub"
-          element={user ? <GivingHubPage user={user} /> : <Navigate to="/auth" replace />}
+          element={
+            <RequireUser user={user}>
+              <GivingHubPage user={user} />
+            </RequireUser>
+          }
+        />
+        <Route
+          path="/volunteer-hub"
+          element={
+            <RequireUser user={user}>
+              <VolunteerHubPage user={user} />
+            </RequireUser>
+          }
+        />
+        <Route
+          path="/volunteer-hub/tasks"
+          element={
+            <RequireUser user={user} adminOnly>
+              <TaskBoardPage user={user} />
+            </RequireUser>
+          }
+        />
+        <Route
+          path="/volunteer-hub/programs"
+          element={
+            <RequireUser user={user} adminOnly>
+              <ProgramsPage user={user} />
+            </RequireUser>
+          }
         />
         <Route
           path="/account"
           element={
-            user ? (
+            <RequireUser user={user}>
               <AccountSettingsPage user={user} onUserUpdated={handleUserUpdated} onSignedOut={handleSignedOut} />
-            ) : (
-              <Navigate to="/auth" replace />
-            )
+            </RequireUser>
           }
         />
-        <Route path="/events" element={<EventsPage user={user} />} />
-        <Route
-          path="/my-events"
-          element={user ? <MyEventsPage user={user} /> : <Navigate to="/auth" replace />}
-        />
-        <Route path="/events/:id" element={<EventDetailsPage user={user} />} />
+        <Route path="/admin" element={<Navigate to="/admin/lookups" replace />} />
         <Route
           path="/admin/events"
-          element={user?.admin ? <AdminEventsPage user={user} /> : <Navigate to={user ? '/events' : '/auth'} replace />}
+          element={
+            <RequireUser user={user} adminOnly>
+              <AdminEventsPage user={user} />
+            </RequireUser>
+          }
+        />
+        <Route
+          path="/admin/users"
+          element={
+            <RequireUser user={user} adminOnly>
+              <AdminUsersPage user={user} />
+            </RequireUser>
+          }
+        />
+        <Route
+          path="/admin/:section"
+          element={
+            <RequireUser user={user} adminOnly>
+              <AdminPage user={user} />
+            </RequireUser>
+          }
         />
         <Route path="/login" element={<Navigate to="/auth" replace />} />
         <Route path="/signup" element={<Navigate to="/auth" replace />} />

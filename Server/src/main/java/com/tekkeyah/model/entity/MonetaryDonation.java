@@ -4,6 +4,7 @@ import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
@@ -18,7 +19,8 @@ import java.util.UUID;
  *   - payment: the DonationPayment (PAYMENTS box) that moved the money. The
  *     facade charges it first; process() refuses to run unless that payment
  *     is COMPLETED, so a gift is never recorded for money that never arrived.
- *   - transactionRefID: the reference printed on the receipt.
+ *   - transactionRefID: the reference printed on the receipt. The bank's own
+ *     for a card, one we make up for cash and checks.
  * ============================================================================
  */
 @Entity
@@ -31,6 +33,11 @@ public class MonetaryDonation extends Donation {
 
     @Column(name = "transaction_ref_id")
     private String transactionRefID;
+
+    /** The fundraiser this gift was made to, or null. */
+    @ManyToOne
+    @JoinColumn(name = "fundraiser_id")
+    private Fundraiser fundraiser;
 
     public MonetaryDonation() {
         super();
@@ -50,6 +57,9 @@ public class MonetaryDonation extends Donation {
             throw new IllegalStateException("payment is " + payment.getStatus() + ", donation not recorded");
         }
         if (transactionRefID == null || transactionRefID.isBlank()) {
+            transactionRefID = payment.getTransactionRef();
+        }
+        if (transactionRefID == null) { // cash and checks have no bank reference
             transactionRefID = "TXN-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         }
         notifyObservers("Thank you! Your donation of " + amount + " was received. Ref: " + transactionRefID);
@@ -62,10 +72,19 @@ public class MonetaryDonation extends Donation {
 
     @Override
     public String describe() {
-        return "Monetary gift, transaction " + transactionRefID;
+        return "Monetary gift" + (fundraiser == null ? "" : " to " + fundraiser.getTitle())
+                + ", transaction " + transactionRefID;
+    }
+
+    /** Links both sides: the fundraiser counts the money towards its target. */
+    public void giveTo(Fundraiser fundraiser) {
+        this.fundraiser = fundraiser;
+        fundraiser.recordDonation(amount);
     }
 
     public DonationPayment getPayment() { return payment; }
+
+    public Fundraiser getFundraiser() { return fundraiser; }
 
     public String getTransactionRefID() { return transactionRefID; }
 }

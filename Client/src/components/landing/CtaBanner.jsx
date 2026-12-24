@@ -3,7 +3,7 @@ import { Heart, Users } from 'lucide-react';
 import Button from '../common/Button';
 import './CtaBanner.css';
 
-export default function CtaBanner() {
+export default function CtaBanner({ user }) {
   const navigate = useNavigate();
 
   return (
@@ -31,7 +31,7 @@ export default function CtaBanner() {
               size="lg"
               className="tk-cta-outline-btn"
               iconLeft={<Users size={18} />}
-              onClick={() => navigate('/auth')}
+              onClick={() => navigate(user ? '/account' : '/auth', { state: { role: 'VOLUNTEER' } })}
             >
               Register as a Volunteer
             </Button>

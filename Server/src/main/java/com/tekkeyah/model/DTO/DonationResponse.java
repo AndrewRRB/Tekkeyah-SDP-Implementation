@@ -10,8 +10,8 @@ import java.time.LocalDateTime;
  * What the API returns for one donation (never the entity itself).
  * Field names follow what the React Giving Hub already reads
  * (receiptNumber, donationType, amount, paymentMethod, timestamp, status).
- * paymentMethod is only known right after the donation is made: Payment keeps
- * its strategy in a @Transient field, so it is null in history.
+ * paymentMethod is the strategy's class name, which the client turns into a label.
+ * It is null for donations made before the method was saved.
  */
 public record DonationResponse(
         int donationId,
@@ -22,16 +22,21 @@ public record DonationResponse(
         String paymentMethod,
         String status,
         String beneficiary,
+        String fundraiser,
         LocalDateTime timestamp) {
 
     public static DonationResponse from(Donation d) {
         Receipt r = d.getReceipt();
         String method = null;
         String status = "COMPLETED";
+        String fundraiser = null;
+        if (d instanceof MonetaryDonation m && m.getFundraiser() != null) {
+            fundraiser = m.getFundraiser().getTitle();
+        }
         if (d instanceof MonetaryDonation m && m.getPayment() != null) {
             status = m.getPayment().getStatus().name();
-            if (m.getPayment().getMethod() != null) {
-                method = m.getPayment().getMethod().getClass().getSimpleName();
+            if (m.getPayment().getPaymentMethod() != null) {
+                method = m.getPayment().getPaymentMethod().getStrategy().getClass().getSimpleName();
             }
         }
         String beneficiary = d.getBeneficiary() == null ? null : d.getBeneficiary().getUser().getName();
@@ -44,6 +49,7 @@ public record DonationResponse(
                 method,
                 status,
                 beneficiary,
+                fundraiser,
                 d.getDonatedAt());
     }
 }

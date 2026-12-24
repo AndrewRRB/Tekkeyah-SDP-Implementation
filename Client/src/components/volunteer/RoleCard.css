@@ -1,0 +1,101 @@
+.tk-role-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.tk-role-card__top {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.tk-role-card__icon {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--tk-radius-md);
+  background-color: var(--tk-green-800);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tk-role-card__eyebrow {
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--tk-text-muted);
+}
+
+.tk-role-card__title {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--tk-green-950);
+  line-height: 1.25;
+}
+
+.tk-role-card__chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.tk-role-card__layer-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.tk-role-card__arrow {
+  color: var(--tk-text-muted);
+}
+
+.tk-role-card__hint {
+  font-size: 0.8rem;
+  color: var(--tk-text-muted);
+  margin-top: -0.5rem;
+}
+
+.tk-role-card__block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--tk-border-light);
+}
+
+.tk-role-card__label {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--tk-text-primary);
+}
+
+.tk-role-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tk-role-card__list {
+  padding-left: 1.1rem;
+  font-size: 0.86rem;
+  color: var(--tk-text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.tk-role-card__hours {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--tk-radius-md);
+  background-color: var(--tk-surface-inset);
+  color: var(--tk-green-900);
+  font-size: 0.9rem;
+}

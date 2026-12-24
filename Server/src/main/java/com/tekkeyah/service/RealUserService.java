@@ -1,19 +1,21 @@
 package com.tekkeyah.service;
 
 import com.tekkeyah.exception.DuplicateResourceException;
-import com.tekkeyah.exception.ForbiddenException;
 import com.tekkeyah.exception.ResourceNotFoundException;
 import com.tekkeyah.model.DTO.UserResponse;
-import com.tekkeyah.model.entity.Admin;
+import com.tekkeyah.model.entity.EventRegistration;
+import com.tekkeyah.model.entity.EventStatus;
 import com.tekkeyah.model.entity.User;
 import com.tekkeyah.model.enums.AccountRole;
 import com.tekkeyah.model.enums.NotificationChannel;
 import com.tekkeyah.model.enums.Skill;
+import com.tekkeyah.model.lookup.LookupType;
 import com.tekkeyah.pattern.strategy.EmailNotification;
 import com.tekkeyah.pattern.strategy.NotificationStrategy;
 import com.tekkeyah.pattern.strategy.SMSNotification;
 import com.tekkeyah.pattern.strategy.SocialMediaNotification;
 import com.tekkeyah.pattern.strategy.WhatsAppNotification;
+import com.tekkeyah.repository.EventRepository;
 import com.tekkeyah.repository.UserRepository;
 import com.tekkeyah.util.PasswordHasher;
 import com.tekkeyah.util.PhoneNumbers;
@@ -68,19 +70,25 @@ public class RealUserService implements UserService {
     private final WhatsAppNotification whatsApp;
     private final SocialMediaNotification socialMedia;
     private final PasswordHasher passwordHasher;
+    private final LookupTableService lookups;
+    private final EventRepository events;
 
     public RealUserService(UserRepository repository,
                            EmailNotification email,
                            SMSNotification sms,
                            WhatsAppNotification whatsApp,
                            SocialMediaNotification socialMedia,
-                           PasswordHasher passwordHasher) {
+                           PasswordHasher passwordHasher,
+                           LookupTableService lookups,
+                           EventRepository events) {
         this.repository = repository;
         this.email = email;
         this.sms = sms;
         this.whatsApp = whatsApp;
         this.socialMedia = socialMedia;
         this.passwordHasher = passwordHasher;
+        this.lookups = lookups;
+        this.events = events;
     }
 
     // ------------------------------ USERS ----------------------------------
@@ -134,14 +142,14 @@ public class RealUserService implements UserService {
     @Override
     public List<UserResponse> getAllUsers() {
         return repository.findAll().stream()
+                .filter(u -> !u.isDeleted())
                 .map(u -> UserResponse.from(hydrate(u)))
                 .toList();
     }
 
     @Override
     public void deleteUser(int id) {
-        // Profiles are deleted with the user (composition: cascade ALL).
-        repository.delete(find(id));
+        remove(find(id));
     }
 
     // ------------------------ STRATEGY: change channel ---------------------
@@ -151,6 +159,7 @@ public class RealUserService implements UserService {
         if (channel == null) {
             throw new IllegalArgumentException("channel is required");
         }
+        lookups.requireAvailable(LookupType.NOTIFICATION_CHANNEL, channel.name());
         User user = find(id);
         user.setNotificationChannel(channel);
         user.setStrategy(strategyFor(channel)); // runtime swap
@@ -196,6 +205,10 @@ public class RealUserService implements UserService {
         User user = find(id);
         if (user.getVolunteerProfile() == null) {
             throw new IllegalArgumentException("user is not a volunteer yet");
+        }
+        if (skills != null) { // a skill the volunteer already has may stay after an admin retires it
+            skills.stream().filter(s -> !user.getVolunteerProfile().getSkills().contains(s))
+                    .forEach(s -> lookups.requireAvailable(LookupType.SKILL, s.name()));
         }
         user.getVolunteerProfile().updateSkills(skills);
         return UserResponse.from(repository.save(user));
@@ -245,7 +258,30 @@ public class RealUserService implements UserService {
     public void deleteAccount(int id, String password) {
         User user = find(id);
         requirePassword(user, password, "password is incorrect");
-        repository.delete(user);
+        remove(user);
+    }
+
+    /**
+     * An account nothing points at is deleted with its profiles (composition: cascade ALL).
+     * One with donations or attended events is anonymised, so the charity's records stay complete.
+     */
+    private void remove(User user) {
+        List<EventRegistration> registrations = events.findRegistrationsOf(user.getUserID());
+        registrations.stream().map(EventRegistration::getEvent)
+                .filter(e -> e.getStatus() == EventStatus.SCHEDULED || e.getStatus() == EventStatus.ONGOING)
+                .findFirst().ifPresent(e -> {
+                    throw new IllegalStateException("this account still has a place at " + e.getTitle()
+                            + ": cancel it first, or wait until the event is over");
+                });
+        boolean gave = user.getDonorProfile() != null && !user.getDonorProfile().getDonations().isEmpty();
+        boolean received = user.getBeneficiaryProfile() != null
+                && !user.getBeneficiaryProfile().getReceivedDonations().isEmpty();
+        if (gave || received || !registrations.isEmpty()) {
+            user.anonymise();
+            repository.save(user);
+        } else {
+            repository.delete(user);
+        }
     }
 
     // ------------------------------ helpers --------------------------------
@@ -257,6 +293,9 @@ public class RealUserService implements UserService {
         String cleanPhone = PhoneNumbers.join(countryCode, phone);
         if (repository.existsByEmail(cleanEmail)) {
             throw new DuplicateResourceException("email already registered: " + cleanEmail);
+        }
+        if (channel != null) {
+            lookups.requireAvailable(LookupType.NOTIFICATION_CHANNEL, channel.name());
         }
         NotificationChannel chosen = (channel != null) ? channel : NotificationChannel.EMAIL;
 
@@ -291,7 +330,7 @@ public class RealUserService implements UserService {
     }
 
     private User find(int id) {
-        User user = repository.findById(id)
+        User user = repository.findById(id).filter(u -> !u.isDeleted())
                 .orElseThrow(() -> new ResourceNotFoundException("user " + id + " not found"));
         return hydrate(user);
     }
@@ -311,13 +350,5 @@ public class RealUserService implements UserService {
             case WHATSAPP -> whatsApp;
             case SOCIAL_MEDIA -> socialMedia;
         };
-    }
-
-    /** Stops the request with a 403 unless this account is an Admin. Used by EventController. */
-    @Transactional(readOnly = true)
-    public void requireAdmin(Integer id) {
-        if (id == null || !(repository.findById(id).orElse(null) instanceof Admin)) {
-            throw new ForbiddenException("only admins can manage events");
-        }
     }
 }

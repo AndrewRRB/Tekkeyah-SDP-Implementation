@@ -5,7 +5,7 @@ import com.tekkeyah.model.DTO.DonationRequest;
 import com.tekkeyah.model.DTO.DonationResponse;
 import com.tekkeyah.model.DTO.TaxDocumentRequest;
 import com.tekkeyah.model.DTO.TaxDocumentResponse;
-import com.tekkeyah.model.entity.DonationType;
+import com.tekkeyah.model.enums.DonationType;
 import com.tekkeyah.exception.ResourceNotFoundException;
 import com.tekkeyah.repository.DonationRepository;
 import com.tekkeyah.service.AuthService;

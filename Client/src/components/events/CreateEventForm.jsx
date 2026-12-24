@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import Button from '../common/Button';
+import { pickOption, useLookupOptions } from '../../hooks/useLookupOptions';
 import './CreateEventForm.css';
+
+const EVENT_TYPES = [
+  { value: 'FUNDRAISER', title: 'Fundraiser' },
+  { value: 'OUTREACH', title: 'Outreach' },
+  { value: 'WORKSHOP', title: 'Workshop' },
+];
 
 const EMPTY = {
   type: 'FUNDRAISER',
@@ -8,7 +15,7 @@ const EMPTY = {
   description: '',
   startDateTime: '',
   endDateTime: '',
-  capacity: '50',
+  capacity: '', // empty = the default of the chosen event type
   ticketPrice: '0',
   fundTarget: '',
   targetCommunity: '',
@@ -27,7 +34,16 @@ const validate = (form) => {
 
 /** type picks the EventCreator on the server (Factory Method). */
 export default function CreateEventForm({ onCreate }) {
-  const [form, setForm] = useState(EMPTY);
+  const types = useLookupOptions('EVENT_TYPE', EVENT_TYPES);
+  const [draft, setForm] = useState(EMPTY);
+  const chosen = pickOption(types, draft.type);
+  const form = {
+    ...draft,
+    type: chosen?.value,
+    capacity: draft.capacity || String(chosen?.details.defaultCapacity ?? 50),
+    ticketPrice: chosen?.details.ticketed === false ? '0' : draft.ticketPrice,
+  };
+  const isTicketed = chosen?.details.ticketed !== false; // a column of the event types table
   const [error, setError] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -61,9 +77,11 @@ export default function CreateEventForm({ onCreate }) {
       <label htmlFor="event-type">
         Type
         <select {...field('type')}>
-          <option value="FUNDRAISER">Fundraiser</option>
-          <option value="OUTREACH">Outreach</option>
-          <option value="WORKSHOP">Workshop</option>
+          {types.map(({ value, name }) => (
+            <option key={value} value={value}>
+              {name}
+            </option>
+          ))}
         </select>
       </label>
       <label htmlFor="event-title">
@@ -87,12 +105,14 @@ export default function CreateEventForm({ onCreate }) {
       <div className="tk-event-form__pair">
         <label htmlFor="event-capacity">
           Capacity
-          <input type="number" min="1" step="1" {...field('capacity')} />
+          <input type="number" min="1" step="1" {...field('capacity')} value={draft.capacity} placeholder={form.capacity} />
         </label>
-        <label htmlFor="event-ticketPrice">
-          Ticket price ($, 0 = free)
-          <input type="number" min="0" step="0.01" {...field('ticketPrice')} />
-        </label>
+        {isTicketed && (
+          <label htmlFor="event-ticketPrice">
+            Ticket price ($, 0 = free)
+            <input type="number" min="0" step="0.01" {...field('ticketPrice')} />
+          </label>
+        )}
       </div>
 
       {form.type === 'FUNDRAISER' && (
@@ -125,7 +145,7 @@ export default function CreateEventForm({ onCreate }) {
           {error}
         </p>
       )}
-      <Button type="submit" fullWidth isLoading={isSaving}>
+      <Button type="submit" fullWidth isLoading={isSaving} disabled={!chosen}>
         Create event
       </Button>
     </form>
