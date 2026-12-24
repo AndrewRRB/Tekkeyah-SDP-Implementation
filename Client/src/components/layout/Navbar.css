@@ -238,9 +238,19 @@
   }
 }
 
-@media (max-width: 900px) {
+/* No room next to the brand: the links get a row of their own that scrolls sideways */
+@media (max-width: 1140px) {
+  .tk-navbar {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
   .tk-navbar__links {
-    display: none;
+    order: 1;
+    width: 100%;
+    overflow-x: auto;
+    gap: 1.5rem;
+    padding-bottom: 0.35rem;
   }
 }
 

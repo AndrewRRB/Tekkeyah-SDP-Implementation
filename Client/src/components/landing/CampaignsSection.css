@@ -27,7 +27,6 @@
   color: var(--tk-green-950);
   letter-spacing: -0.02em;
   margin-bottom: 0.35rem;
-  white-space: nowrap;
 }
 
 .tk-campaigns-subtitle {
@@ -40,7 +39,8 @@
   padding: 4px;
   background-color: #d1dfd6;
   border-radius: var(--tk-radius-full);
-  flex-shrink: 0;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .tk-campaigns-filter-btn {
