@@ -199,6 +199,7 @@ public class DonationServiceFacade {
         PaymentMethod method = PaymentMethod.from(req.paymentMethod());
         PaymentStrategy strategy = method == PaymentMethod.CARD ? new CardPayment(gateway) : method.getStrategy();
         Payment p = donationCheckout.checkout(req.amount(), strategy);
+        p.setPaymentMethod(method); // saved when this transaction ends
         if (p.getStatus() != PaymentStatus.COMPLETED) {
             throw new PaymentFailedException("payment by " + method + " was " + p.getStatus());
         }

@@ -52,6 +52,13 @@ public abstract class Payment {
     public String getTransactionRef() { return transactionRef; }
     public void setTransactionRef(String ref) { this.transactionRef = ref; }
 
+    /** Only the last four digits: enough to recognise the card, useless to a thief. */
+    @Column(name = "card_last_four", length = 4)
+    private String cardLastFour;
+
+    public String getCardLastFour() { return cardLastFour; }
+    public void setCardLastFour(String digits) { this.cardLastFour = digits; }
+
     public PaymentMethod getPaymentMethod() { return paymentMethod; }
     public void setPaymentMethod(PaymentMethod m) { this.paymentMethod = m; }
 
