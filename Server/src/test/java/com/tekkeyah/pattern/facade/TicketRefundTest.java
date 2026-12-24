@@ -48,7 +48,7 @@ class TicketRefundTest {
     }
 
     private TicketPayment buyThenReload(PaymentMethod method) {
-        facade.registerForEvent(eventId, userId, method);
+        facade.registerForEvent(eventId, userId, method, "tok_4242", null);
         forgetMemory();
         return payment();
     }

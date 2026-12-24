@@ -197,12 +197,22 @@ public class DonationServiceFacade {
             throw new IllegalArgumentException("amount must be greater than 0");
         }
         PaymentMethod method = PaymentMethod.from(req.paymentMethod());
-        PaymentStrategy strategy = method == PaymentMethod.CARD ? new CardPayment(gateway) : method.getStrategy();
+        PaymentStrategy strategy = method == PaymentMethod.CARD ? cardFrom(req) : method.getStrategy();
         Payment p = donationCheckout.checkout(req.amount(), strategy);
-        p.setPaymentMethod(method); // saved when this transaction ends
+        p.setPaymentMethod(method); // this and the digits are saved when the transaction ends
+        if (strategy instanceof CardPayment card) {
+            p.setCardLastFour(card.getCardLastFour());
+        }
         if (p.getStatus() != PaymentStatus.COMPLETED) {
             throw new PaymentFailedException("payment by " + method + " was " + p.getStatus());
         }
         return (DonationPayment) p;
+    }
+
+    private CardPayment cardFrom(DonationRequest req) {
+        CardPayment card = new CardPayment(gateway);
+        card.setCardToken(req.cardToken());
+        card.setCardLastFour(req.cardLastFour());
+        return card;
     }
 }

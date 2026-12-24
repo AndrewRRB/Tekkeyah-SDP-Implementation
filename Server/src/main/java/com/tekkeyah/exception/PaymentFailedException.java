@@ -1,8 +1,8 @@
 package com.tekkeyah.exception;
 
 /**
- * Thrown by DonationServiceFacade when the PaymentStrategy refuses the charge.
- * GlobalExceptionHandler turns it into HTTP 402. The donation is not recorded.
+ * Thrown by the donation and event facades when the PaymentStrategy refuses the charge.
+ * GlobalExceptionHandler turns it into HTTP 402. Nothing is recorded.
  */
 public class PaymentFailedException extends RuntimeException {
 

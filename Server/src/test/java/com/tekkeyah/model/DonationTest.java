@@ -52,7 +52,7 @@ class DonationTest {
 
     @Test
     void donationTypePicksTheMatchingCreator() {
-        DonationRequest req = new DonationRequest(1, null, 75.0, "CARD", "Soup", 4.0, 60.0, List.of("Heater"), 90.0);
+        DonationRequest req = new DonationRequest(1, null, 75.0, "CARD", "Soup", 4.0, 60.0, List.of("Heater"), 90.0, null, null);
         assertInstanceOf(MonetaryDonationCreator.class, DonationType.MONETARY.getCreator(req, paidPayment(75)));
         assertInstanceOf(MealDonationCreator.class, DonationType.MEAL.getCreator(req, null));
         assertInstanceOf(InKindDonationCreator.class, DonationType.IN_KIND.getCreator(req, null));

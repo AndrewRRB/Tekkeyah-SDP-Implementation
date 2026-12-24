@@ -58,7 +58,11 @@ public class CardPayment implements PaymentStrategy {
         return cardLastFour;
     }
 
-    public void setCardLastFour(String cardLastFour) {
-        this.cardLastFour = cardLastFour;
+    /** Refuses a full card number, before any money moves. */
+    public void setCardLastFour(String digits) {
+        if (digits != null && !digits.matches("\\d{4}")) {
+            throw new IllegalArgumentException("cardLastFour must be exactly 4 digits");
+        }
+        this.cardLastFour = digits;
     }
 }
