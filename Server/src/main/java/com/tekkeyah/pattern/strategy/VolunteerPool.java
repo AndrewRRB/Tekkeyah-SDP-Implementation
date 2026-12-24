@@ -59,9 +59,9 @@ public class VolunteerPool {
         this.maxDistanceKm = maxDistanceKm;
     }
 
-    /** Eligible volunteers for t, best match first. Empty if t is completed or full. */
+    /** Eligible volunteers for t, best match first. Empty if t is completed, cancelled or full. */
     public List<VolunteerProfile> availableFor(Task t) {
-        if (t.isCompleted() || t.isFull()) {
+        if (t.isCompleted() || t.isCancelled() || t.isFull()) {
             return List.of();
         }
         List<VolunteerProfile> eligible = volunteers.stream()

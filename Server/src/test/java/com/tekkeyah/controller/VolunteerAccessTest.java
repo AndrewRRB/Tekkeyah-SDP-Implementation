@@ -115,6 +115,25 @@ class VolunteerAccessTest {
                 .andExpect(jsonPath("$[1].paymentStatus").isEmpty());
     }
 
+    @Test
+    void aCancelledEventsTaskIsClosedAndFreesTheVolunteer() throws Exception {
+        int event = createEventWithShift(0, "2099-05-01");
+        String me = "/api/volunteers/" + monaId;
+        int task = JsonPath.read(call(GET, me + "/shifts", mona, "").andReturn().getResponse().getContentAsString(), "$[0].taskId");
+        call(PUT, "/api/events/" + event + "/cancel", admin, "{}").andExpect(status().isOk());
+
+        call(POST, "/api/tasks/" + task + "/complete", admin, "").andExpect(status().isConflict());
+        call(GET, me, mona, "").andExpect(jsonPath("$.totalHours").value(0.0));
+
+        createEventWithShift(0, "2099-05-01"); // same hours: the cancelled shift is not in the way
+
+        String signups = "/api/tasks/" + task + "/signups";
+        call(DELETE, signups + "/" + monaId, mona, "").andExpect(status().isOk());
+        call(GET, me + "/opportunities", mona, "").andExpect(jsonPath("$[?(@.id == " + task + ")]").isEmpty());
+        call(POST, signups, mona, "{\"volunteerUserId\":" + monaId + ",\"start\":\"2099-06-01T10:00\",\"end\":\"2099-06-01T12:00\"}")
+                .andExpect(status().isConflict());
+    }
+
     /** A workshop on that day, with one task that Mona signed up for. */
     private int createEventWithShift(double price, String day) throws Exception {
         int event = JsonPath.read(call(POST, "/api/events", admin, """
