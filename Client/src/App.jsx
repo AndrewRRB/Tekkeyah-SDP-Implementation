@@ -5,6 +5,7 @@ import GivingHubPage from './pages/GivingHubPage';
 import NotFoundPage from './pages/NotFoundPage';
 import AccountSettingsPage from './pages/AccountSettingsPage';
 import AdminPage from './pages/AdminPage';
+import AdminUsersPage from './pages/AdminUsersPage';
 import EventsPage from './pages/EventsPage';
 import MyEventsPage from './pages/MyEventsPage';
 import EventDetailsPage from './pages/EventDetailsPage';
@@ -75,6 +76,14 @@ export default function App() {
           element={
             <RequireUser user={user} adminOnly>
               <AdminEventsPage user={user} />
+            </RequireUser>
+          }
+        />
+        <Route
+          path="/admin/users"
+          element={
+            <RequireUser user={user} adminOnly>
+              <AdminUsersPage user={user} />
             </RequireUser>
           }
         />

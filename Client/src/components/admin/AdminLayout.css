@@ -56,6 +56,7 @@
 /* Sections */
 .tk-admin-tabs {
   display: flex;
+  overflow-x: auto;
   gap: 1.5rem;
   margin-bottom: 1.25rem;
   border-bottom: 1px solid var(--tk-border-light);
@@ -65,8 +66,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
+  flex-shrink: 0;
   padding: 0.7rem 0.1rem;
-  margin-bottom: -1px;
   font-size: 0.95rem;
   font-weight: 700;
   color: var(--tk-text-muted);
@@ -210,6 +211,38 @@
   font-size: 1.25rem;
 }
 
+.tk-admin-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: min(100%, 300px);
+  padding: 0 0.8rem;
+  color: var(--tk-text-muted);
+  background-color: var(--tk-surface-inset);
+  border: 1px solid var(--tk-border-light);
+  border-radius: var(--tk-radius-md);
+}
+
+.tk-admin-search:focus-within {
+  outline: 2px solid var(--tk-green-600);
+}
+
+.tk-admin-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem 0;
+  color: var(--tk-text-primary);
+  background: none;
+  border: none;
+  outline: none;
+}
+
+.tk-admin-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
 /* Tables */
 .tk-admin-table-wrap {
   overflow-x: auto;
@@ -302,7 +335,8 @@
 }
 
 .tk-lookup-form__field input,
-.tk-lookup-form__field select {
+.tk-lookup-form__field select,
+.tk-lookup-form__field textarea {
   width: 100%;
   padding: 0.65rem 0.8rem;
   color: var(--tk-text-primary);
@@ -312,7 +346,8 @@
 }
 
 .tk-lookup-form__field input:focus,
-.tk-lookup-form__field select:focus {
+.tk-lookup-form__field select:focus,
+.tk-lookup-form__field textarea:focus {
   outline: 2px solid var(--tk-green-600);
   outline-offset: 0;
 }
