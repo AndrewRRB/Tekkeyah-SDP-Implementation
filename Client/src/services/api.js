@@ -40,8 +40,7 @@ export async function apiClient(endpoint, { method = 'GET', body, headers = {}, 
     const errorData = await res.json().catch(() => ({}));
     throw new Error(errorData.error || errorData.message || `Request failed with status ${res.status}`);
   }
-  if (res.status === 204) {
-    return null;
-  }
-  return responseType === 'text' ? await res.text() : await res.json();
+  const text = await res.text();
+  if (responseType === 'text') return text;
+  return text ? JSON.parse(text) : null; // e.g. 204, or 202 for a sent message
 }

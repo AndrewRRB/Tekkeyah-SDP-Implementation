@@ -4,17 +4,13 @@ import {
   AlertTriangle,
   BadgeCheck,
   ChevronRight,
-  HandHeart,
-  HeartHandshake,
   KeyRound,
   Lock,
   Mail,
   Save,
-  ShieldCheck,
   SlidersHorizontal,
   Trash2,
   User,
-  UserCog,
 } from 'lucide-react';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
@@ -22,6 +18,7 @@ import Button from '../components/common/Button';
 import Modal from '../components/common/Modal';
 import PhoneField from '../components/forms/PhoneField';
 import ChannelSelector from '../components/forms/ChannelSelector';
+import RolesCard from '../components/account/RolesCard';
 import { channelLabel } from '../data/notificationChannels';
 import { accountService } from '../services/accountService';
 import { splitE164, validatePhone } from '../utils/phone';
@@ -88,10 +85,15 @@ export default function AccountSettingsPage({ user, onUserUpdated, onSignedOut }
     [onUserUpdated],
   );
 
-  // Refresh from the server once (another device may have changed something)
+  const refreshAccount = useCallback(
+    () => accountService.getAccount(user.id).then(applyUser).catch(() => {}),
+    [user.id, applyUser],
+  );
+
+  // Once from the server (another device may have changed something)
   useEffect(() => {
-    accountService.getAccount(user.id).then(applyUser).catch(() => {});
-  }, [user.id, applyUser]);
+    refreshAccount();
+  }, [refreshAccount]);
 
   const isProfileDirty =
     profile.fullName.trim() !== user.name ||
@@ -190,32 +192,6 @@ export default function AccountSettingsPage({ user, onUserUpdated, onSignedOut }
       setIsDeleting(false);
     }
   };
-
-  const roles = [
-    {
-      key: 'donor',
-      icon: HandHeart,
-      title: 'Donor Profile',
-      detail: user.donor
-        ? `Lifetime giving: $${user.totalDonated.toLocaleString('en-US', { minimumFractionDigits: 2 })}`
-        : 'Created automatically with your first donation',
-      linked: user.donor,
-    },
-    {
-      key: 'volunteer',
-      icon: HeartHandshake,
-      title: 'Volunteer Hub',
-      detail: 'Shifts and field tasks',
-      linked: user.volunteer,
-    },
-    {
-      key: 'beneficiary',
-      icon: ShieldCheck,
-      title: 'Beneficiary Space',
-      detail: 'Aid programs and distributions',
-      linked: user.beneficiary,
-    },
-  ];
 
   return (
     <div className="tk-settings-page">
@@ -400,7 +376,7 @@ export default function AccountSettingsPage({ user, onUserUpdated, onSignedOut }
                       <AlertTriangle size={14} aria-hidden="true" /> Delete Account
                     </p>
                     <p className="tk-settings-danger__desc">
-                      Removes your profile and roles permanently. Your past donations stay on record
+                      Removes your profile and roles permanently. Your past donations and events stay on record
                       anonymously for the foundation&apos;s tax and audit records.
                     </p>
                   </div>
@@ -451,34 +427,7 @@ export default function AccountSettingsPage({ user, onUserUpdated, onSignedOut }
                 <StatusMessage status={channelStatus} />
               </section>
 
-              <section className="tk-settings-card" aria-labelledby="roles-heading">
-                <div className="tk-settings-card__head">
-                  <div>
-                    <h2 id="roles-heading" className="tk-settings-card__title">
-                      Linked Roles
-                    </h2>
-                    <p className="tk-settings-card__desc">Role profiles attached to your account.</p>
-                  </div>
-                  <UserCog size={20} className="tk-settings-card__corner-icon" aria-hidden="true" />
-                </div>
-
-                <ul className="tk-settings-roles">
-                  {roles.map(({ key, icon: Icon, title, detail, linked }) => (
-                    <li key={key} className={`tk-settings-role ${linked ? '' : 'tk-settings-role--off'}`}>
-                      <span className="tk-settings-role__icon" aria-hidden="true">
-                        <Icon size={17} />
-                      </span>
-                      <span className="tk-settings-role__text">
-                        <span className="tk-settings-role__title">{title}</span>
-                        <span className="tk-settings-role__detail">{detail}</span>
-                      </span>
-                      <span className={`tk-settings-role__badge ${linked ? 'tk-settings-role__badge--on' : ''}`}>
-                        {linked ? 'Linked' : 'Not linked'}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
+              <RolesCard user={user} onRoleAdded={refreshAccount} />
             </div>
           </div>
         </div>
