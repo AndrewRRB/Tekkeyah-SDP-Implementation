@@ -272,6 +272,19 @@ public class EventServiceFacade {
         return creator;
     }
 
+    /** For DonationServiceFacade: a fundraiser that still takes money, with its attendees listening. */
+    public Fundraiser openFundraiser(int id) {
+        if (!(findEvent(id) instanceof Fundraiser fundraiser)) {
+            throw new IllegalArgumentException("event " + id + " is not a fundraiser");
+        }
+        if (fundraiser.getStatus() != EventStatus.SCHEDULED && fundraiser.getStatus() != EventStatus.ONGOING) {
+            throw new IllegalStateException(fundraiser.getTitle() + " no longer takes donations: it is "
+                    + fundraiser.getStatus());
+        }
+        attachAttendees(fundraiser);
+        return fundraiser;
+    }
+
     private Event findEvent(int id) {
         return eventRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("event " + id + " not found"));

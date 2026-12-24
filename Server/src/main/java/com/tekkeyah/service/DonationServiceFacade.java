@@ -5,12 +5,15 @@ import com.tekkeyah.exception.ResourceNotFoundException;
 import com.tekkeyah.model.DTO.BeneficiaryOption;
 import com.tekkeyah.model.DTO.DonationRequest;
 import com.tekkeyah.model.DTO.DonationResponse;
+import com.tekkeyah.model.DTO.LedgerStatsResponse;
 import com.tekkeyah.model.DTO.TaxDocumentResponse;
 import com.tekkeyah.model.DTO.UserResponse;
 import com.tekkeyah.model.entity.BeneficiaryProfile;
 import com.tekkeyah.model.entity.Donation;
 import com.tekkeyah.model.entity.DonationPayment;
 import com.tekkeyah.model.entity.DonorProfile;
+import com.tekkeyah.model.entity.Fundraiser;
+import com.tekkeyah.model.entity.MonetaryDonation;
 import com.tekkeyah.model.entity.Payment;
 import com.tekkeyah.model.entity.PaymentStatus;
 import com.tekkeyah.model.entity.Receipt;
@@ -20,6 +23,7 @@ import com.tekkeyah.model.enums.DonationType;
 import com.tekkeyah.model.enums.PaymentMethod;
 import com.tekkeyah.model.lookup.LookupType;
 import com.tekkeyah.pattern.adapter.PaymentGateway;
+import com.tekkeyah.pattern.facade.EventServiceFacade;
 import com.tekkeyah.pattern.factory.DonationCreator;
 import com.tekkeyah.pattern.factory.DonationPaymentCreator;
 import com.tekkeyah.pattern.factory.PaymentCreator;
@@ -54,7 +58,8 @@ import java.util.Objects;
  *   3. creator = type.getCreator(request, payment); creator observer = User
  *   4. donor.donate(creator) -> makeDonation(): create, attach, process,
  *      generateReceipt; the profile links the donation and adds to the total
- *   5. optional beneficiary.receive(donation); save
+ *   5. optional beneficiary.receive(donation) and donation.giveTo(fundraiser);
+ *      save. Both are looked up before step 2, so a wrong one costs nothing.
  *
  * DIFFERENCES FROM THE DIAGRAM'S NOTE (on purpose)
  *   - Payment is charged BEFORE the donation is processed. The note charges
@@ -79,6 +84,7 @@ public class DonationServiceFacade {
     private final PaymentCreator donationCheckout;
     private final PaymentGateway gateway;
     private final LookupTableService lookups;
+    private final EventServiceFacade events;
 
     public DonationServiceFacade(UserService users,
                                  DonorProfileRepository donors,
@@ -86,7 +92,8 @@ public class DonationServiceFacade {
                                  TaxDocumentRepository taxDocuments,
                                  DonationPaymentCreator donationCheckout,
                                  PaymentGateway gateway,
-                                 LookupTableService lookups) {
+                                 LookupTableService lookups,
+                                 EventServiceFacade events) {
         this.users = users;
         this.donors = donors;
         this.donations = donations;
@@ -94,6 +101,7 @@ public class DonationServiceFacade {
         this.donationCheckout = donationCheckout;
         this.gateway = gateway;
         this.lookups = lookups;
+        this.events = events;
     }
 
     // ------------------------------- donate --------------------------------
@@ -107,6 +115,7 @@ public class DonationServiceFacade {
         User user = users.findUser(req.donorId());
         DonorProfile donor = donorProfileOf(user);
         BeneficiaryProfile beneficiary = beneficiaryOf(req.beneficiaryId());
+        Fundraiser fundraiser = fundraiserOf(type, req.fundraiserId());
 
         DonationPayment payment = type.requiresPayment() ? charge(req) : null;
 
@@ -115,6 +124,9 @@ public class DonationServiceFacade {
         Donation donation = donor.donate(creator);
         if (beneficiary != null) {
             beneficiary.receive(donation);
+        }
+        if (fundraiser != null) {
+            ((MonetaryDonation) donation).giveTo(fundraiser);
         }
         return DonationResponse.from(donations.save(donation));
     }
@@ -144,13 +156,20 @@ public class DonationServiceFacade {
         return r.generate();
     }
 
-    /** Users a donation can be directed to (their id is DonationRequest.beneficiaryId). */
+    /** Verified beneficiaries, the ones a donation can go to (their id is DonationRequest.beneficiaryId). */
     @Transactional(readOnly = true)
     public List<BeneficiaryOption> getBeneficiaries() {
         return users.getAllUsers().stream()
-                .filter(UserResponse::beneficiary)
+                .filter(UserResponse::verified)
                 .map(u -> new BeneficiaryOption(u.id(), u.name()))
                 .toList();
+    }
+
+    /** The public totals on the landing page. */
+    @Transactional(readOnly = true)
+    public LedgerStatsResponse getLedgerStats() {
+        return new LedgerStatsResponse(donations.totalMoney(), donations.totalFoodKg(),
+                donations.count(), donations.countVolunteers());
     }
 
     // ---------------------------- tax document -----------------------------
@@ -194,7 +213,20 @@ public class DonationServiceFacade {
         if (b == null) {
             throw new IllegalArgumentException("user " + beneficiaryUserId + " is not a beneficiary");
         }
+        if (!b.isVerified()) {
+            throw new IllegalStateException("this beneficiary has not been verified yet");
+        }
         return b;
+    }
+
+    private Fundraiser fundraiserOf(DonationType type, Integer fundraiserId) {
+        if (fundraiserId == null) {
+            return null;
+        }
+        if (type != DonationType.MONETARY) {
+            throw new IllegalArgumentException("only a monetary donation can go to a fundraiser");
+        }
+        return events.openFundraiser(fundraiserId);
     }
 
     private DonationPayment charge(DonationRequest req) {

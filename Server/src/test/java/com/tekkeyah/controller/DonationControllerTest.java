@@ -1,6 +1,8 @@
 package com.tekkeyah.controller;
 
 import com.tekkeyah.model.enums.NotificationChannel;
+import com.tekkeyah.repository.BeneficiaryProfileRepository;
+import com.tekkeyah.repository.UserRepository;
 import com.tekkeyah.security.LoginTokens;
 import com.tekkeyah.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +40,8 @@ class DonationControllerTest {
     @Autowired private MockMvc mvc;
     @Autowired private UserService users;
     @Autowired private LoginTokens loginTokens;
+    @Autowired private UserRepository userRepository;
+    @Autowired private BeneficiaryProfileRepository beneficiaries;
 
     private int donorId;
     private int beneficiaryId;
@@ -49,7 +53,14 @@ class DonationControllerTest {
         donorId = users.createUser("Donor Dina", "dina" + n + "@example.com", "+20", "01001234567", NotificationChannel.EMAIL).id();
         beneficiaryId = users.createUser("Beneficiary Bassem", "bassem" + n + "@example.com", "+20", "01111234567", NotificationChannel.SMS).id();
         users.becomeBeneficiary(beneficiaryId);
+        verify(beneficiaryId);
         token = "Bearer " + loginTokens.issue(donorId);
+    }
+
+    private void verify(int userId) {
+        var profile = userRepository.findById(userId).orElseThrow().getBeneficiaryProfile();
+        profile.setVerified(true);
+        beneficiaries.save(profile);
     }
 
     private static String json(String s) {

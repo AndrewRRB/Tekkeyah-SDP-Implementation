@@ -4,6 +4,7 @@ import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
@@ -32,6 +33,11 @@ public class MonetaryDonation extends Donation {
 
     @Column(name = "transaction_ref_id")
     private String transactionRefID;
+
+    /** The fundraiser this gift was made to, or null. */
+    @ManyToOne
+    @JoinColumn(name = "fundraiser_id")
+    private Fundraiser fundraiser;
 
     public MonetaryDonation() {
         super();
@@ -66,10 +72,19 @@ public class MonetaryDonation extends Donation {
 
     @Override
     public String describe() {
-        return "Monetary gift, transaction " + transactionRefID;
+        return "Monetary gift" + (fundraiser == null ? "" : " to " + fundraiser.getTitle())
+                + ", transaction " + transactionRefID;
+    }
+
+    /** Links both sides: the fundraiser counts the money towards its target. */
+    public void giveTo(Fundraiser fundraiser) {
+        this.fundraiser = fundraiser;
+        fundraiser.recordDonation(amount);
     }
 
     public DonationPayment getPayment() { return payment; }
+
+    public Fundraiser getFundraiser() { return fundraiser; }
 
     public String getTransactionRefID() { return transactionRefID; }
 }

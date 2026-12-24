@@ -7,7 +7,8 @@ import java.util.List;
  * the DonationType; each type reads only its own fields:
  *   all       : donorId (user id of the donor), beneficiaryId (user id, optional)
  *   monetary  : amount, paymentMethod (CASH | CARD | CHECK, default CARD),
- *               cardToken, cardLastFour (CARD only; never the full card number)
+ *               cardToken, cardLastFour (CARD only; never the full card number),
+ *               fundraiserId (event id of an open fundraiser, optional)
  *   meal      : mealName, mealWeight (kg), mealCost
  *   in-kind   : items, estimatedValue
  */
@@ -22,5 +23,6 @@ public record DonationRequest(
         List<String> items,
         Double estimatedValue,
         String cardToken,
-        String cardLastFour) {
+        String cardLastFour,
+        Integer fundraiserId) {
 }
