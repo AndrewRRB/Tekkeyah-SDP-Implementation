@@ -8,14 +8,14 @@ import {
   DEMO_DISTRIBUTIONS,
 } from '../data/volunteerPresets';
 
-const SELECTED_VOLUNTEER_KEY = 'tekkeyah_volunteer_id';
-
 let offline = false;
 
 /**
  * Calls the API. If the server cannot be reached (network error), returns the
  * demo fallback instead, like the other services. Errors the server sends back
  * (for example "task has no free slots") are thrown so the page can show them.
+ * The token is sent by apiClient. Volunteers reach only their own profile and shifts;
+ * creating, matching and completing tasks, and everything about programs, is for admins.
  */
 async function call(endpoint, options, fallback) {
   try {
@@ -45,25 +45,9 @@ export const volunteerService = {
     return offline;
   },
 
-  getSelectedVolunteerId() {
-    try {
-      const raw = localStorage.getItem(SELECTED_VOLUNTEER_KEY);
-      return raw ? Number(raw) : null;
-    } catch {
-      return null;
-    }
-  },
-
-  setSelectedVolunteerId(id) {
-    try {
-      localStorage.setItem(SELECTED_VOLUNTEER_KEY, String(id));
-    } catch {
-      // Storage unavailable
-    }
-  },
-
   // ----------------------------- Volunteers -----------------------------
 
+  /** Admins only. */
   async listVolunteers() {
     return call('/volunteers', undefined, DEMO_VOLUNTEERS);
   },

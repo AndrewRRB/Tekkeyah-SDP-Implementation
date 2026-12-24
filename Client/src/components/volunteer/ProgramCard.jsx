@@ -8,8 +8,10 @@ import './ProgramCard.css';
 /**
  * One program: its enrolled beneficiaries, a form to enroll another one and a
  * form to record a distribution (only enrolled beneficiaries can receive).
+ * beneficiaries: the verified beneficiaries that can be enrolled, [{ userId, name }].
+ * nameOf(userId): the name to show for a beneficiary.
  */
-export default function ProgramCard({ program, onEnroll, onDistribute }) {
+export default function ProgramCard({ program, beneficiaries = [], nameOf = (id) => `User #${id}`, onEnroll, onDistribute }) {
   const [beneficiaryId, setBeneficiaryId] = useState('');
   const [receiverId, setReceiverId] = useState('');
   const [resource, setResource] = useState('');
@@ -18,6 +20,7 @@ export default function ProgramCard({ program, onEnroll, onDistribute }) {
 
   const enrolled = program.beneficiaryUserIds || [];
   const receiver = receiverId || (enrolled[0] !== undefined ? String(enrolled[0]) : '');
+  const canEnroll = beneficiaries.filter((b) => !enrolled.includes(b.userId));
 
   const handleEnroll = async (e) => {
     e.preventDefault();
@@ -59,19 +62,30 @@ export default function ProgramCard({ program, onEnroll, onDistribute }) {
       <div className="tk-vol-chips">
         {enrolled.length === 0
           ? <span className="tk-vol-table__muted">Nobody enrolled yet.</span>
-          : enrolled.map((id) => <Badge key={id} variant="outline" size="sm">User #{id}</Badge>)}
+          : enrolled.map((id) => <Badge key={id} variant="outline" size="sm">{nameOf(id)}</Badge>)}
       </div>
 
       <form className="tk-program-card__row" onSubmit={handleEnroll}>
-        <input
+        <select
           className="tk-vol-input"
-          type="number"
-          min="1"
-          placeholder="Beneficiary user ID"
           value={beneficiaryId}
           onChange={(e) => setBeneficiaryId(e.target.value)}
-        />
-        <Button type="submit" variant="outline" size="sm" iconLeft={<UserPlus size={15} />} isLoading={busy === 'enroll'}>
+          disabled={canEnroll.length === 0}
+          aria-label="Beneficiary to enroll"
+        >
+          <option value="">
+            {canEnroll.length === 0 ? 'No one to add' : 'Choose beneficiary'}
+          </option>
+          {canEnroll.map((b) => <option key={b.userId} value={b.userId}>{b.name}</option>)}
+        </select>
+        <Button
+          type="submit"
+          variant="outline"
+          size="sm"
+          iconLeft={<UserPlus size={15} />}
+          isLoading={busy === 'enroll'}
+          disabled={!beneficiaryId}
+        >
           Enroll
         </Button>
       </form>
@@ -86,7 +100,7 @@ export default function ProgramCard({ program, onEnroll, onDistribute }) {
             disabled={enrolled.length === 0}
             aria-label="Beneficiary"
           >
-            {enrolled.map((id) => <option key={id} value={id}>User #{id}</option>)}
+            {enrolled.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}
           </select>
           <input
             className="tk-vol-input tk-program-card__qty"

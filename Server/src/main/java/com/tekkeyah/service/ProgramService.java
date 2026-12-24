@@ -49,7 +49,11 @@ public class ProgramService {
 
     public ProgramResponse enroll(int programId, int beneficiaryUserId) {
         Program p = load(programId);
-        p.enroll(beneficiary(beneficiaryUserId));
+        BeneficiaryProfile b = beneficiary(beneficiaryUserId);
+        if (!b.isVerified()) { // same rule as donations: an admin verifies beneficiaries first
+            throw new IllegalStateException("beneficiary " + beneficiaryUserId + " is not verified yet");
+        }
+        p.enroll(b);
         return ProgramResponse.from(p);
     }
 

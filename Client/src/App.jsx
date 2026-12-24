@@ -65,9 +65,30 @@ export default function App() {
             </RequireUser>
           }
         />
-        <Route path="/volunteer-hub" element={<VolunteerHubPage user={user} />} />
-        <Route path="/volunteer-hub/tasks" element={<TaskBoardPage user={user} />} />
-        <Route path="/volunteer-hub/programs" element={<ProgramsPage user={user} />} />
+        <Route
+          path="/volunteer-hub"
+          element={
+            <RequireUser user={user}>
+              <VolunteerHubPage user={user} />
+            </RequireUser>
+          }
+        />
+        <Route
+          path="/volunteer-hub/tasks"
+          element={
+            <RequireUser user={user} adminOnly>
+              <TaskBoardPage user={user} />
+            </RequireUser>
+          }
+        />
+        <Route
+          path="/volunteer-hub/programs"
+          element={
+            <RequireUser user={user} adminOnly>
+              <ProgramsPage user={user} />
+            </RequireUser>
+          }
+        />
         <Route
           path="/account"
           element={

@@ -11,7 +11,7 @@ import com.tekkeyah.exception.ResourceNotFoundException;
 import com.tekkeyah.model.DTO.CreateTaskRequest;
 import com.tekkeyah.model.DTO.MatchResponse;
 import com.tekkeyah.model.DTO.ShiftResponse;
-import com.tekkeyah.model.DTO.SignUpRequest;
+import com.tekkeyah.model.DTO.TaskSignUpRequest;
 import com.tekkeyah.model.DTO.TaskResponse;
 import com.tekkeyah.model.entity.Event;
 import com.tekkeyah.model.entity.Task;
@@ -100,11 +100,11 @@ public class TaskService {
     public List<MatchResponse> notifyVolunteers(int id, String order, Double maxKm) {
         Task t = load(id);
         VolunteerPool pool = poolFor(order, maxKm);
-        pool.getVolunteers().forEach(v -> userService.hydrate(v.getUser()));
+        pool.getVolunteers().forEach(v -> userService.findUser(v.getUser().getUserID()));
         return toMatches(t.notifyAvailableVolunteers(pool), t);
     }
 
-    public ShiftResponse signUp(int id, SignUpRequest req) {
+    public ShiftResponse signUp(int id, TaskSignUpRequest req) {
         if (req == null || req.volunteerUserId() == null) {
             throw new IllegalArgumentException("volunteerUserId is required");
         }

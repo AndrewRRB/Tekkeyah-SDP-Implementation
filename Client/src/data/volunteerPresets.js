@@ -1,22 +1,29 @@
 /**
- * Lookup values and demo records for the Volunteer Hub.
+ * Choices and demo records for the Volunteer Hub.
+ * SKILLS and EVENT_TYPES mirror the server; the pages cut them down to what the admin
+ * keeps active in the Skill and Event type lookup tables (see useVolunteerLookups).
  * The demo records are only shown when the Spring server cannot be reached.
  */
 export const SKILLS = [
-  { value: 'COOKING', label: 'Cooking' },
-  { value: 'DRIVING', label: 'Driving' },
-  { value: 'FIRST_AID', label: 'First Aid' },
-  { value: 'TEACHING', label: 'Teaching' },
+  { value: 'COOKING', title: 'Cooking' },
+  { value: 'DRIVING', title: 'Driving' },
+  { value: 'FIRST_AID', title: 'First aid' },
+  { value: 'TEACHING', title: 'Teaching' },
 ];
 
-export const EVENT_TYPES = ['Workshop', 'Outreach', 'Fundraiser'];
+/** value: the lookup kind; title: the event's own type name, which preferences store. */
+export const EVENT_TYPES = [
+  { value: 'FUNDRAISER', title: 'Fundraiser' },
+  { value: 'OUTREACH', title: 'Outreach' },
+  { value: 'WORKSHOP', title: 'Workshop' },
+];
 
 export const MATCHING_ORDERS = [
   { value: 'preferred', label: 'Preferred First', hint: 'Volunteers who like this event type are asked first' },
   { value: 'nearest', label: 'Nearest First', hint: 'Closest volunteers are asked first' },
 ];
 
-export const skillLabel = (value) => SKILLS.find((s) => s.value === value)?.label || value;
+export const skillLabel = (value) => SKILLS.find((s) => s.value === value)?.title || value;
 
 export const DEMO_VOLUNTEERS = [
   {

@@ -9,6 +9,7 @@ import EmptyState from '../components/common/EmptyState';
 import HubHeader from '../components/volunteer/HubHeader';
 import ProgramCard from '../components/volunteer/ProgramCard';
 import { volunteerService } from '../services/volunteerService';
+import { donationService } from '../services/donationService';
 import { formatDateTime } from '../data/volunteerPresets';
 import '../components/volunteer/VolunteerShared.css';
 import './ProgramsPage.css';
@@ -23,6 +24,16 @@ export default function ProgramsPage({ user }) {
   const [refreshKey, setRefreshKey] = useState(0);
   const [offline, setOffline] = useState(false);
   const [message, setMessage] = useState(null);
+  const [beneficiaries, setBeneficiaries] = useState([]); // verified beneficiaries: [{ userId, name }]
+
+  // Only beneficiaries the admin has verified can be enrolled (the server checks this too)
+  useEffect(() => {
+    donationService.getBeneficiaries()
+      .then(setBeneficiaries)
+      .catch(() => setBeneficiaries([]));
+  }, []);
+
+  const nameOf = (userId) => beneficiaries.find((b) => b.userId === userId)?.name ?? `User #${userId}`;
 
   // Programs
   useEffect(() => {
@@ -73,7 +84,7 @@ export default function ProgramsPage({ user }) {
   const handleEnroll = async (program, beneficiaryUserId) => {
     try {
       await volunteerService.enroll(program.id, beneficiaryUserId);
-      setMessage({ type: 'success', text: `User #${beneficiaryUserId} enrolled in "${program.name}".` });
+      setMessage({ type: 'success', text: `${nameOf(beneficiaryUserId)} enrolled in "${program.name}".` });
       setRefreshKey((k) => k + 1);
       return true;
     } catch (err) {
@@ -87,7 +98,7 @@ export default function ProgramsPage({ user }) {
       await volunteerService.distribute(program.id, payload);
       setMessage({
         type: 'success',
-        text: `Recorded ${payload.quantity} × ${payload.resource} for user #${payload.beneficiaryUserId}.`,
+        text: `Recorded ${payload.quantity} × ${payload.resource} for ${nameOf(payload.beneficiaryUserId)}.`,
       });
       setRefreshKey((k) => k + 1);
       return true;
@@ -109,6 +120,7 @@ export default function ProgramsPage({ user }) {
       <main className="tk-vol-main">
         <div className="tk-vol-container">
           <HubHeader
+            user={user}
             title="Programs & Distributions"
             subtitle="Enroll beneficiaries in aid programs and keep a dated record of everything handed out."
             tabs={tabs}
@@ -156,7 +168,14 @@ export default function ProgramsPage({ user }) {
               ) : (
                 <div className="tk-programs__grid">
                   {programs.map((p) => (
-                    <ProgramCard key={p.id} program={p} onEnroll={handleEnroll} onDistribute={handleDistribute} />
+                    <ProgramCard
+                      key={p.id}
+                      program={p}
+                      beneficiaries={beneficiaries}
+                      nameOf={nameOf}
+                      onEnroll={handleEnroll}
+                      onDistribute={handleDistribute}
+                    />
                   ))}
                 </div>
               )}
@@ -172,14 +191,16 @@ export default function ProgramsPage({ user }) {
                 </div>
                 <label className="tk-vol-toolbar__picker">
                   Beneficiary
-                  <input
+                  <select
                     className="tk-vol-input tk-programs__filter"
-                    type="number"
-                    min="1"
-                    placeholder="All"
                     value={beneficiaryFilter}
                     onChange={(e) => setBeneficiaryFilter(e.target.value)}
-                  />
+                  >
+                    <option value="">All</option>
+                    {beneficiaries.map((b) => (
+                      <option key={b.userId} value={b.userId}>{b.name}</option>
+                    ))}
+                  </select>
                 </label>
               </div>
 

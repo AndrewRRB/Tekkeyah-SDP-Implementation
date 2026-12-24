@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { UserRound, Compass, CalendarClock, MapPin, Users, LogOut, Save, WifiOff } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { UserRound, Compass, CalendarClock, MapPin, Users, LogOut, Save, WifiOff, HeartHandshake } from 'lucide-react';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import Card from '../components/common/Card';
@@ -10,9 +11,8 @@ import Modal from '../components/common/Modal';
 import HubHeader from '../components/volunteer/HubHeader';
 import RoleCard from '../components/volunteer/RoleCard';
 import { volunteerService } from '../services/volunteerService';
+import { useVolunteerLookups, withChosen } from '../hooks/useVolunteerLookups';
 import {
-  SKILLS,
-  EVENT_TYPES,
   skillLabel,
   formatDateTime,
   formatLocation,
@@ -28,9 +28,10 @@ const toNumberOrNull = (v) => (v === '' || v === null || v === undefined ? null 
 
 export default function VolunteerHubPage({ user }) {
   const [activeTab, setActiveTab] = useState('PROFILE'); // 'PROFILE' | 'OPPORTUNITIES' | 'SHIFTS'
-  const [volunteers, setVolunteers] = useState([]);
-  const [selectedId, setSelectedId] = useState(null);
+  const userId = user.id; // the signed-in user: volunteers see and change only their own profile
+  const { skills: skillOptions, eventTypes: eventTypeOptions } = useVolunteerLookups();
   const [volunteer, setVolunteer] = useState(null);
+  const [notVolunteer, setNotVolunteer] = useState(false); // the account has no volunteer role yet
   const [opportunities, setOpportunities] = useState([]);
   const [shifts, setShifts] = useState([]);
   const [maxKm, setMaxKm] = useState('');
@@ -51,36 +52,18 @@ export default function VolunteerHubPage({ user }) {
   const [shiftEnd, setShiftEnd] = useState('');
   const [isSigningUp, setIsSigningUp] = useState(false);
 
-  // Load the volunteer list once and pick who we are viewing as
+  // Load this user's volunteer profile, then the tasks they can take and their shifts
   useEffect(() => {
     let active = true;
-    volunteerService.listVolunteers()
-      .then((list) => {
-        if (!active) return;
-        setVolunteers(list);
-        setOffline(volunteerService.isOffline());
-        const stored = volunteerService.getSelectedVolunteerId();
-        const pick = list.find((v) => v.userId === stored) || list[0];
-        setSelectedId(pick ? pick.userId : null);
-      })
-      .catch((err) => active && setMessage({ type: 'error', text: err.message }));
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // Load the selected volunteer's profile, opportunities and shifts
-  useEffect(() => {
-    if (selectedId === null) return undefined;
-    let active = true;
-    Promise.all([
-      volunteerService.getVolunteer(selectedId),
-      volunteerService.getOpportunities(selectedId, toNumberOrNull(maxKm)),
-      volunteerService.getShifts(selectedId),
-    ])
-      .then(([profile, tasks, shiftList]) => {
+    volunteerService.getVolunteer(userId)
+      .then(async (profile) => {
+        const [tasks, shiftList] = await Promise.all([
+          volunteerService.getOpportunities(userId, toNumberOrNull(maxKm)),
+          volunteerService.getShifts(userId),
+        ]);
         if (!active) return;
         setVolunteer(profile);
+        setNotVolunteer(false);
         setOpportunities(tasks);
         setShifts(shiftList);
         setOffline(volunteerService.isOffline());
@@ -89,18 +72,15 @@ export default function VolunteerHubPage({ user }) {
         setDraftPrefs(profile.preferredEventTypes || []);
         setDraftLocation({ ...EMPTY_LOCATION, ...(profile.location || {}) });
       })
-      .catch((err) => active && setMessage({ type: 'error', text: err.message }));
+      .catch((err) => {
+        if (!active) return;
+        if (/is not a volunteer/.test(err.message)) setNotVolunteer(true);
+        else setMessage({ type: 'error', text: err.message });
+      });
     return () => {
       active = false;
     };
-  }, [selectedId, maxKm, refreshKey]);
-
-  const handleSelectVolunteer = (e) => {
-    const id = Number(e.target.value);
-    volunteerService.setSelectedVolunteerId(id);
-    setSelectedId(id);
-    setMessage(null);
-  };
+  }, [userId, maxKm, refreshKey]);
 
   const handleSaveProfile = async () => {
     if (!volunteer) return;
@@ -181,37 +161,37 @@ export default function VolunteerHubPage({ user }) {
       <main className="tk-vol-main">
         <div className="tk-vol-container">
           <HubHeader
+            user={user}
             title="My Volunteering"
             subtitle="Keep your skills and availability up to date, find tasks near you and track your shifts."
-            tabs={tabs}
+            tabs={volunteer ? tabs : []}
             activeTab={activeTab}
             onTabChange={setActiveTab}
           />
 
-          <div className="tk-vol-toolbar">
-            <label className="tk-vol-toolbar__picker">
-              Viewing as
-              <select className="tk-vol-input" value={selectedId ?? ''} onChange={handleSelectVolunteer}>
-                {volunteers.map((v) => (
-                  <option key={v.userId} value={v.userId}>{v.name}</option>
-                ))}
-              </select>
-            </label>
-            {offline && (
+          {offline && (
+            <div className="tk-vol-toolbar">
               <Badge variant="warning" icon={<WifiOff size={12} />}>Server offline: showing demo data</Badge>
-            )}
-          </div>
+            </div>
+          )}
 
           {message && (
             <div className={`tk-vol-alert tk-vol-alert--${message.type} tk-volunteer-hub__message`}>{message.text}</div>
           )}
 
-          {!volunteer && (
+          {notVolunteer && (
             <Card padding="lg">
               <EmptyState
-                icon={Users}
-                title="No volunteers yet"
-                description="Add skills to a user account to create their volunteer profile."
+                icon={HeartHandshake}
+                title="You are not a volunteer yet"
+                description={user.admin
+                  ? 'Admins run tasks from the Task Board. To volunteer yourself, add the Volunteer role to your account.'
+                  : 'Add the Volunteer role to your account and choose your skills, then come back to find tasks.'}
+                action={
+                  <Link to="/account" state={{ role: 'VOLUNTEER' }}>
+                    <Button variant="outline">Become a volunteer</Button>
+                  </Link>
+                }
               />
             </Card>
           )}
@@ -223,19 +203,22 @@ export default function VolunteerHubPage({ user }) {
 
               <Card elevation="sm" padding="lg">
                 <h3 className="tk-vol-card__title">Profile</h3>
-                <p className="tk-vol-card__subtitle">Changes are saved when you press Save.</p>
+                <p className="tk-vol-card__subtitle">
+                  Changes are saved when you press Save. Your skills are the same ones shown on your{' '}
+                  <Link to="/account">account page</Link>.
+                </p>
 
                 <div className="tk-vol-section">
                   <span className="tk-vol-section__label">Skills</span>
                   <div className="tk-vol-chips">
-                    {SKILLS.map((s) => (
+                    {withChosen(skillOptions, volunteer.skills || [], skillLabel).map((s) => (
                       <button
                         key={s.value}
                         type="button"
                         className={`tk-vol-chip ${draftSkills.includes(s.value) ? 'tk-vol-chip--active' : ''}`}
                         onClick={() => setDraftSkills((prev) => toggle(prev, s.value))}
                       >
-                        {s.label}
+                        {s.name}
                       </button>
                     ))}
                   </div>
@@ -266,14 +249,14 @@ export default function VolunteerHubPage({ user }) {
                 <div className="tk-vol-section">
                   <span className="tk-vol-section__label">Event types I prefer</span>
                   <div className="tk-vol-chips">
-                    {EVENT_TYPES.map((type) => (
+                    {withChosen(eventTypeOptions, volunteer.preferredEventTypes || []).map((type) => (
                       <button
-                        key={type}
+                        key={type.value}
                         type="button"
-                        className={`tk-vol-chip ${draftPrefs.includes(type) ? 'tk-vol-chip--active' : ''}`}
-                        onClick={() => setDraftPrefs((prev) => toggle(prev, type))}
+                        className={`tk-vol-chip ${draftPrefs.includes(type.value) ? 'tk-vol-chip--active' : ''}`}
+                        onClick={() => setDraftPrefs((prev) => toggle(prev, type.value))}
                       >
-                        {type}
+                        {type.name}
                       </button>
                     ))}
                   </div>
