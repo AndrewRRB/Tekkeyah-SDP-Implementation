@@ -22,6 +22,13 @@ public class LoginTokens {
         return token;
     }
 
+    /** Logs out one device. An unknown token is ignored. */
+    public void revoke(String token) {
+        if (token != null) {
+            userIds.remove(token.replaceFirst("^Bearer ", ""));
+        }
+    }
+
     /** Logs the user out everywhere. */
     public void revokeAll(int userId) {
         userIds.values().removeIf(id -> id == userId);

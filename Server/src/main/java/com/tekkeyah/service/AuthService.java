@@ -108,6 +108,11 @@ public class AuthService {
         }
     }
 
+    /** Logout: the token stops working on the server, not only in the browser. */
+    public void logout(String token) {
+        loginTokens.revoke(token);
+    }
+
     /** PROXY: the user service as the logged-in user may use it (401 when not logged in). */
     @Transactional(readOnly = true)
     public UserService userServiceFor(String token) {

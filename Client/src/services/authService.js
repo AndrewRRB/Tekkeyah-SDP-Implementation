@@ -70,6 +70,11 @@ export const authService = {
   },
 
   logout() {
+    // Tell the server to forget the token too; signing out here must not wait for it or fail on it
+    const token = tokenStore.get();
+    if (token) {
+      apiClient('/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+    }
     tokenStore.clear();
     try {
       localStorage.removeItem(SESSION_STORAGE_KEY);
