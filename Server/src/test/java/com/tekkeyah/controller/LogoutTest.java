@@ -1,0 +1,72 @@
+package com.tekkeyah.controller;
+
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import java.util.UUID;
+
+import static org.springframework.http.HttpMethod.DELETE;
+import static org.springframework.http.HttpMethod.GET;
+import static org.springframework.http.HttpMethod.POST;
+import static org.springframework.http.HttpMethod.PUT;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Logging out ends the token on the server. */
+@SpringBootTest
+@AutoConfigureMockMvc
+class LogoutTest {
+
+    private static final String PASSWORD = "correct-horse";
+
+    @Autowired private MockMvc mvc;
+
+    private String email;
+    private int id;
+
+    /** Signs up a new donor and returns their login token. */
+    private String signUp() throws Exception {
+        email = "donor-" + UUID.randomUUID() + "@example.com";
+        String json = call(POST, "/api/auth/signup", "", """
+                {"fullName":"Test Donor","email":"%s","password":"%s","countryCode":"+20",
+                 "phone":"010 1234 5678","role":"DONOR"}""".formatted(email, PASSWORD))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        id = JsonPath.read(json, "$.id");
+        return JsonPath.read(json, "$.token");
+    }
+
+    private String logIn() throws Exception {
+        String json = call(POST, "/api/auth/login", "",
+                "{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, PASSWORD))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return JsonPath.read(json, "$.token");
+    }
+
+    private ResultActions call(HttpMethod method, String url, String token, String body) throws Exception {
+        return mvc.perform(request(method, url).header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test
+    void loggedOutTokenStopsWorking() throws Exception {
+        String token = signUp();
+        String otherDevice = logIn();
+
+        call(POST, "/api/auth/logout", token, "").andExpect(status().isNoContent());
+
+        call(GET, "/api/account/" + id, token, "").andExpect(status().isUnauthorized());
+        call(GET, "/api/account/" + id, otherDevice, "").andExpect(status().isOk());
+    }
+
+    @Test
+    void logoutWithoutTokenIsHarmless() throws Exception {
+        mvc.perform(request(POST, "/api/auth/logout")).andExpect(status().isNoContent());
+    }
+}
