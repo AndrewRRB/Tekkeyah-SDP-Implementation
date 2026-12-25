@@ -90,7 +90,7 @@ public class TaskController {
                                                 @RequestParam(required = false) String order,
                                                 @RequestParam(required = false) Double maxKm) {
         authService.currentAdmin(token);
-        return service.notifyVolunteers(id, order, maxKm);
+        return service.notifyVolunteers(authService.userServiceFor(token), id, order, maxKm);
     }
 
     @PostMapping("/{id}/signups")

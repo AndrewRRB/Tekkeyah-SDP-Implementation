@@ -1,6 +1,7 @@
 package com.tekkeyah.pattern.proxy;
 
 import com.tekkeyah.exception.AccessDeniedException;
+import com.tekkeyah.model.DTO.BeneficiaryOption;
 import com.tekkeyah.model.DTO.UserResponse;
 import com.tekkeyah.model.entity.Admin;
 import com.tekkeyah.model.entity.User;
@@ -169,12 +170,41 @@ public class UserServiceProxy implements UserService {
         real.deleteAccount(id, password);
     }
 
+    @Override
+    public User findBeneficiary(int id) {
+        if (!checkAccess("findBeneficiary", id)) {
+            logDenied("findBeneficiary");
+            throw new AccessDeniedException("you can only access your own account");
+        }
+        return real.findBeneficiary(id);
+    }
+
+    @Override
+    public List<BeneficiaryOption> getVerifiedBeneficiaries() {
+        if (!checkAccess("getVerifiedBeneficiaries", ALL_USERS)) {
+            logDenied("getVerifiedBeneficiaries");
+            throw new AccessDeniedException("you can only access your own account");
+        }
+        return real.getVerifiedBeneficiaries();
+    }
+
+    @Override
+    public User findForNotification(int id) {
+        if (!checkAccess("findForNotification", id)) {
+            logDenied("findForNotification");
+            throw new AccessDeniedException("you can only access your own account");
+        }
+        return real.findForNotification(id);
+    }
+
     private boolean checkAccess(String action, int targetId) {
         if (currentUser instanceof Admin) {
             return true;
         }
         return switch (action) {
             case "getAllUsers", "createUser", "deleteUser", "notifyUser" -> false; // admin only
+            // any logged-in user: donating to a beneficiary, and notifying other users (data not returned)
+            case "findBeneficiary", "getVerifiedBeneficiaries", "findForNotification" -> true;
             default -> targetId == currentUser.getUserID();
         };
     }

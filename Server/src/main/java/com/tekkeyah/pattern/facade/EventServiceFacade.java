@@ -16,7 +16,7 @@ import com.tekkeyah.pattern.strategy.*;
 import com.tekkeyah.repository.EventRepository;
 import com.tekkeyah.repository.TicketPaymentRepository;
 import com.tekkeyah.service.LookupTableService;
-import com.tekkeyah.service.RealUserService;
+import com.tekkeyah.service.UserService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,7 +41,6 @@ public class EventServiceFacade {
     private final TicketPaymentCreator paymentCreator;
     private final EventRepository eventRepository;
     private final TicketPaymentRepository ticketPaymentRepository;
-    private final RealUserService userService;
     private final PaymentGateway gateway;
     private final LookupTableService lookups;
 
@@ -49,14 +48,12 @@ public class EventServiceFacade {
                               TicketPaymentCreator paymentCreator,
                               EventRepository eventRepository,
                               TicketPaymentRepository ticketPaymentRepository,
-                              RealUserService userService,
                               PaymentGateway gateway,
                               LookupTableService lookups) {
         this.eventCreators = eventCreators;
         this.paymentCreator = paymentCreator;
         this.eventRepository = eventRepository;
         this.ticketPaymentRepository = ticketPaymentRepository;
-        this.userService = userService;
         this.gateway = gateway;
         this.lookups = lookups;
     }
@@ -90,10 +87,10 @@ public class EventServiceFacade {
     }
 
     /** Seat check -> registration -> ticket -> payment, all in one transaction. */
-    public RegistrationResponse registerForEvent(int eventId, int userId, PaymentMethod method,
+    public RegistrationResponse registerForEvent(UserService users, int eventId, int userId, PaymentMethod method,
                                                  String cardToken, String cardLastFour) {
         Event event = findEvent(eventId);
-        User user = userService.findUser(userId);
+        User user = users.findUser(userId);
 
         boolean ticketed = event.getTicketPrice() > 0;
         if (ticketed) { // before registering: a query after it would save the seat without its ticket
@@ -129,16 +126,16 @@ public class EventServiceFacade {
     }
 
     /** State decides if this is allowed; Observer tells the attendees. */
-    public EventResponse startEvent(int eventId) {
+    public EventResponse startEvent(UserService users, int eventId) {
         Event event = findEvent(eventId);
-        attachAttendees(event);
+        attachAttendees(users, event);
         event.start();
         return EventResponse.from(event);
     }
 
-    public EventResponse completeEvent(int eventId) {
+    public EventResponse completeEvent(UserService users, int eventId) {
         Event event = findEvent(eventId);
-        attachAttendees(event);
+        attachAttendees(users, event);
         event.complete();
         return EventResponse.from(event);
     }
@@ -147,9 +144,9 @@ public class EventServiceFacade {
      * Paid tickets are observers too: each TicketPayment refunds itself. One failed
      * refund does not stop the cancellation, because the others already got their money.
      */
-    public EventResponse cancelEvent(int eventId, String reason) {
+    public EventResponse cancelEvent(UserService users, int eventId, String reason) {
         Event event = findEvent(eventId);
-        attachAttendees(event);
+        attachAttendees(users, event);
         List<TicketPayment> paid =
                 ticketPaymentRepository.findByParticularEventAndStatus(event, PaymentStatus.COMPLETED);
         paid.forEach(p -> event.attach(restore(p)));
@@ -158,9 +155,9 @@ public class EventServiceFacade {
         return EventResponse.from(event, (int) failedRefunds);
     }
 
-    public void sendReminders(int eventId) {
+    public void sendReminders(UserService users, int eventId) {
         Event event = findEvent(eventId);
-        attachAttendees(event);
+        attachAttendees(users, event);
         event.sendReminders();
     }
 
@@ -242,8 +239,8 @@ public class EventServiceFacade {
     }
 
     /** Observers are not stored in the database, so attach them again after loading. */
-    private void attachAttendees(Event event) {
-        event.getAttendees().forEach(u -> event.attach(userService.findUser(u.getUserID())));
+    private void attachAttendees(UserService users, Event event) {
+        event.getAttendees().forEach(u -> event.attach(users.findForNotification(u.getUserID())));
     }
 
     /** The strategy is @Transient, so rebuild it before a loaded payment can refund. */
@@ -273,7 +270,7 @@ public class EventServiceFacade {
     }
 
     /** For DonationServiceFacade: a fundraiser that still takes money, with its attendees listening. */
-    public Fundraiser openFundraiser(int id) {
+    public Fundraiser openFundraiser(UserService users, int id) {
         if (!(findEvent(id) instanceof Fundraiser fundraiser)) {
             throw new IllegalArgumentException("event " + id + " is not a fundraiser");
         }
@@ -281,7 +278,7 @@ public class EventServiceFacade {
             throw new IllegalStateException(fundraiser.getTitle() + " no longer takes donations: it is "
                     + fundraiser.getStatus());
         }
-        attachAttendees(fundraiser);
+        attachAttendees(users, fundraiser);
         return fundraiser;
     }
 

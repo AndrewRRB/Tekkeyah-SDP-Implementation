@@ -47,17 +47,14 @@ public class TaskService {
     private final VolunteerProfileRepository volunteers;
     private final VolunteerShiftRepository shifts;
     private final VolunteerService volunteerService;
-    private final UserService userService;
 
     public TaskService(TaskRepository tasks, EventRepository events, VolunteerProfileRepository volunteers,
-                       VolunteerShiftRepository shifts, VolunteerService volunteerService,
-                       UserService userService) {
+                       VolunteerShiftRepository shifts, VolunteerService volunteerService) {
         this.tasks = tasks;
         this.events = events;
         this.volunteers = volunteers;
         this.shifts = shifts;
         this.volunteerService = volunteerService;
-        this.userService = userService;
     }
 
     public TaskResponse create(CreateTaskRequest req) {
@@ -97,10 +94,10 @@ public class TaskService {
     }
 
     /** Notifies the ranked volunteers through each user's NotificationStrategy. */
-    public List<MatchResponse> notifyVolunteers(int id, String order, Double maxKm) {
+    public List<MatchResponse> notifyVolunteers(UserService users, int id, String order, Double maxKm) {
         Task t = load(id);
         VolunteerPool pool = poolFor(order, maxKm);
-        pool.getVolunteers().forEach(v -> userService.findUser(v.getUser().getUserID()));
+        pool.getVolunteers().forEach(v -> users.findForNotification(v.getUser().getUserID()));
         return toMatches(t.notifyAvailableVolunteers(pool), t);
     }
 

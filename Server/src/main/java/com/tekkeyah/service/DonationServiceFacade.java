@@ -7,7 +7,6 @@ import com.tekkeyah.model.DTO.DonationRequest;
 import com.tekkeyah.model.DTO.DonationResponse;
 import com.tekkeyah.model.DTO.LedgerStatsResponse;
 import com.tekkeyah.model.DTO.TaxDocumentResponse;
-import com.tekkeyah.model.DTO.UserResponse;
 import com.tekkeyah.model.entity.BeneficiaryProfile;
 import com.tekkeyah.model.entity.Donation;
 import com.tekkeyah.model.entity.DonationPayment;
@@ -77,7 +76,6 @@ import java.util.Objects;
 @Transactional
 public class DonationServiceFacade {
 
-    private final UserService users;
     private final DonorProfileRepository donors;
     private final DonationRepository donations;
     private final TaxDocumentRepository taxDocuments;
@@ -86,15 +84,13 @@ public class DonationServiceFacade {
     private final LookupTableService lookups;
     private final EventServiceFacade events;
 
-    public DonationServiceFacade(UserService users,
-                                 DonorProfileRepository donors,
+    public DonationServiceFacade(DonorProfileRepository donors,
                                  DonationRepository donations,
                                  TaxDocumentRepository taxDocuments,
                                  DonationPaymentCreator donationCheckout,
                                  PaymentGateway gateway,
                                  LookupTableService lookups,
                                  EventServiceFacade events) {
-        this.users = users;
         this.donors = donors;
         this.donations = donations;
         this.taxDocuments = taxDocuments;
@@ -106,7 +102,7 @@ public class DonationServiceFacade {
 
     // ------------------------------- donate --------------------------------
 
-    public DonationResponse donate(DonationType type, DonationRequest req) {
+    public DonationResponse donate(UserService users, DonationType type, DonationRequest req) {
         Objects.requireNonNull(type, "type is required");
         if (req == null || req.donorId() == null) {
             throw new IllegalArgumentException("donorId is required");
@@ -114,8 +110,8 @@ public class DonationServiceFacade {
         lookups.requireAvailable(LookupType.DONATION_TYPE, type.name());
         User user = users.findUser(req.donorId());
         DonorProfile donor = donorProfileOf(user);
-        BeneficiaryProfile beneficiary = beneficiaryOf(req.beneficiaryId());
-        Fundraiser fundraiser = fundraiserOf(type, req.fundraiserId());
+        BeneficiaryProfile beneficiary = beneficiaryOf(users, req.beneficiaryId());
+        Fundraiser fundraiser = fundraiserOf(users, type, req.fundraiserId());
 
         DonationPayment payment = type.requiresPayment() ? charge(req) : null;
 
@@ -134,7 +130,7 @@ public class DonationServiceFacade {
     // ------------------------------- history -------------------------------
 
     @Transactional(readOnly = true)
-    public List<DonationResponse> getHistory(int donorUserId) {
+    public List<DonationResponse> getHistory(UserService users, int donorUserId) {
         DonorProfile donor = users.findUser(donorUserId).getDonorProfile();
         if (donor == null) {
             return List.of();
@@ -158,11 +154,8 @@ public class DonationServiceFacade {
 
     /** Verified beneficiaries, the ones a donation can go to (their id is DonationRequest.beneficiaryId). */
     @Transactional(readOnly = true)
-    public List<BeneficiaryOption> getBeneficiaries() {
-        return users.getAllUsers().stream()
-                .filter(UserResponse::verified)
-                .map(u -> new BeneficiaryOption(u.id(), u.name()))
-                .toList();
+    public List<BeneficiaryOption> getBeneficiaries(UserService users) {
+        return users.getVerifiedBeneficiaries();
     }
 
     /** The public totals on the landing page. */
@@ -174,7 +167,7 @@ public class DonationServiceFacade {
 
     // ---------------------------- tax document -----------------------------
 
-    public TaxDocumentResponse generateTaxDocument(int donorUserId, int year) {
+    public TaxDocumentResponse generateTaxDocument(UserService users, int donorUserId, int year) {
         if (year < 2000 || year > LocalDateTime.now().getYear()) {
             throw new IllegalArgumentException("year must be between 2000 and the current year");
         }
@@ -205,11 +198,11 @@ public class DonationServiceFacade {
         return donor.getDonorID() == 0 ? donors.save(donor) : donor;
     }
 
-    private BeneficiaryProfile beneficiaryOf(Integer beneficiaryUserId) {
+    private BeneficiaryProfile beneficiaryOf(UserService users, Integer beneficiaryUserId) {
         if (beneficiaryUserId == null) {
             return null;
         }
-        BeneficiaryProfile b = users.findUser(beneficiaryUserId).getBeneficiaryProfile();
+        BeneficiaryProfile b = users.findBeneficiary(beneficiaryUserId).getBeneficiaryProfile();
         if (b == null) {
             throw new IllegalArgumentException("user " + beneficiaryUserId + " is not a beneficiary");
         }
@@ -219,14 +212,14 @@ public class DonationServiceFacade {
         return b;
     }
 
-    private Fundraiser fundraiserOf(DonationType type, Integer fundraiserId) {
+    private Fundraiser fundraiserOf(UserService users, DonationType type, Integer fundraiserId) {
         if (fundraiserId == null) {
             return null;
         }
         if (type != DonationType.MONETARY) {
             throw new IllegalArgumentException("only a monetary donation can go to a fundraiser");
         }
-        return events.openFundraiser(fundraiserId);
+        return events.openFundraiser(users, fundraiserId);
     }
 
     private DonationPayment charge(DonationRequest req) {
