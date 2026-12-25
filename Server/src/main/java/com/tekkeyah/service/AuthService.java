@@ -125,7 +125,11 @@ public class AuthService {
 
     private User currentUser(String token) {
         try {
-            return real.findUser(loginTokens.userIdFor(token));
+            User user = real.findUser(loginTokens.userIdFor(token));
+            if (user.isDeleted()) { // anonymised accounts keep their row but can no longer log in
+                throw new UnauthorizedException("this account no longer exists");
+            }
+            return user;
         } catch (ResourceNotFoundException e) {
             throw new UnauthorizedException("this account no longer exists");
         }

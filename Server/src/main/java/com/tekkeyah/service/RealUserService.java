@@ -18,6 +18,7 @@ import com.tekkeyah.pattern.strategy.SocialMediaNotification;
 import com.tekkeyah.pattern.strategy.WhatsAppNotification;
 import com.tekkeyah.repository.EventRepository;
 import com.tekkeyah.repository.UserRepository;
+import com.tekkeyah.security.LoginTokens;
 import com.tekkeyah.util.PasswordHasher;
 import com.tekkeyah.util.PhoneNumbers;
 import org.springframework.stereotype.Service;
@@ -73,6 +74,7 @@ public class RealUserService implements UserService {
     private final PasswordHasher passwordHasher;
     private final LookupTableService lookups;
     private final EventRepository events;
+    private final LoginTokens loginTokens;
 
     public RealUserService(UserRepository repository,
                            EmailNotification email,
@@ -81,7 +83,8 @@ public class RealUserService implements UserService {
                            SocialMediaNotification socialMedia,
                            PasswordHasher passwordHasher,
                            LookupTableService lookups,
-                           EventRepository events) {
+                           EventRepository events,
+                           LoginTokens loginTokens) {
         this.repository = repository;
         this.email = email;
         this.sms = sms;
@@ -90,6 +93,7 @@ public class RealUserService implements UserService {
         this.passwordHasher = passwordHasher;
         this.lookups = lookups;
         this.events = events;
+        this.loginTokens = loginTokens;
     }
 
     // ------------------------------ USERS ----------------------------------
@@ -320,6 +324,7 @@ public class RealUserService implements UserService {
         } else {
             repository.delete(user);
         }
+        loginTokens.revokeAll(user.getUserID()); // a deleted account is logged out everywhere
     }
 
     // ------------------------------ helpers --------------------------------
