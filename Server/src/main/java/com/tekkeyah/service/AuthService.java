@@ -114,6 +114,11 @@ public class AuthService {
         return new UserServiceProxy(real, currentUser(token));
     }
 
+    /** After a password change: the other devices of this login must sign in again. */
+    public void logOutOtherSessions(String token) {
+        loginTokens.revokeOthers(loginTokens.userIdFor(token), token);
+    }
+
     /** For admin-only actions: 401 when not logged in, 403 when logged in as anyone but an admin. */
     @Transactional(readOnly = true)
     public Admin currentAdmin(String token) {

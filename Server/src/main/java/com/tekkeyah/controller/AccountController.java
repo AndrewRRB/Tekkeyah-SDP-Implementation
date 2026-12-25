@@ -58,6 +58,7 @@ public class AccountController {
     public ResponseEntity<Void> changePassword(@RequestHeader(value = "Authorization", required = false) String token,
             @PathVariable int id, @RequestBody ChangePasswordRequest req) {
         authService.userServiceFor(token).changePassword(id, req.currentPassword(), req.newPassword());
+        authService.logOutOtherSessions(token);
         return ResponseEntity.noContent().build();
     }
 

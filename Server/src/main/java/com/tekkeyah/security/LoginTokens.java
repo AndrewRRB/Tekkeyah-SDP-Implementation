@@ -27,6 +27,12 @@ public class LoginTokens {
         userIds.values().removeIf(id -> id == userId);
     }
 
+    /** Logs the user out of every other device, keeping the token they are using now. */
+    public void revokeOthers(int userId, String keepToken) {
+        String keep = keepToken == null ? "" : keepToken.replaceFirst("^Bearer ", "");
+        userIds.entrySet().removeIf(e -> e.getValue() == userId && !e.getKey().equals(keep));
+    }
+
     /** Accepts the raw token or the whole "Bearer ..." header. */
     public int userIdFor(String token) {
         Integer userId = (token == null) ? null : userIds.get(token.replaceFirst("^Bearer ", ""));
