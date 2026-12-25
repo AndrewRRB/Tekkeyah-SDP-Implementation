@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class DonationPaymentReloadTest {
 
     @Autowired private DonationServiceFacade facade;
+    @Autowired private UserService userService;
     @Autowired private DonationRepository donations;
     @Autowired private PaymentRepository payments;
     @Autowired private UserRepository users;
@@ -44,7 +45,7 @@ class DonationPaymentReloadTest {
     }
 
     private MonetaryDonation donateThenReload(String method) {
-        DonationResponse made = facade.donate(DonationType.MONETARY,
+        DonationResponse made = facade.donate(userService, DonationType.MONETARY,
                 new DonationRequest(donorId, null, 75.0, method, null, null, null, null, null, null, null, null));
         forgetMemory();
         return (MonetaryDonation) donations.findById(made.donationId()).orElseThrow();
@@ -64,7 +65,7 @@ class DonationPaymentReloadTest {
         assertTrue(bankRef.startsWith("SBX-"));
         assertEquals(bankRef, donation.getTransactionRefID());
         assertTrue(facade.getReceiptDocument(donation.getDonationID()).contains(bankRef));
-        assertEquals("CardPayment", facade.getHistory(donorId).get(0).paymentMethod());
+        assertEquals("CardPayment", facade.getHistory(userService, donorId).get(0).paymentMethod());
     }
 
     @Test
@@ -74,7 +75,7 @@ class DonationPaymentReloadTest {
         assertEquals(PaymentMethod.CASH, donation.getPayment().getPaymentMethod());
         assertNull(donation.getPayment().getTransactionRef());
         assertTrue(donation.getTransactionRefID().startsWith("TXN-"));
-        assertEquals("CashPayment", facade.getHistory(donorId).get(0).paymentMethod());
+        assertEquals("CashPayment", facade.getHistory(userService, donorId).get(0).paymentMethod());
     }
 
     @Test

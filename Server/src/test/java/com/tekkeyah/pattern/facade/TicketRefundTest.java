@@ -9,6 +9,7 @@ import com.tekkeyah.model.enums.PaymentMethod;
 import com.tekkeyah.repository.EventRepository;
 import com.tekkeyah.repository.TicketPaymentRepository;
 import com.tekkeyah.repository.UserRepository;
+import com.tekkeyah.service.UserService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class TicketRefundTest {
 
     @Autowired private EventServiceFacade facade;
+    @Autowired private UserService userService;
     @Autowired private EventRepository events;
     @Autowired private UserRepository users;
     @Autowired private TicketPaymentRepository payments;
@@ -48,7 +50,7 @@ class TicketRefundTest {
     }
 
     private TicketPayment buyThenReload(PaymentMethod method) {
-        facade.registerForEvent(eventId, userId, method, "tok_4242", null);
+        facade.registerForEvent(userService, eventId, userId, method, "tok_4242", null);
         forgetMemory();
         return payment();
     }
@@ -77,7 +79,7 @@ class TicketRefundTest {
     void cancellingTheEventRefundsIt() {
         assertNotNull(buyThenReload(PaymentMethod.CARD).getTransactionRef());
         forgetMemory();
-        facade.cancelEvent(eventId, "rain");
+        facade.cancelEvent(userService, eventId, "rain");
         forgetMemory();
         assertEquals(PaymentStatus.REFUNDED, payment().getStatus());
     }

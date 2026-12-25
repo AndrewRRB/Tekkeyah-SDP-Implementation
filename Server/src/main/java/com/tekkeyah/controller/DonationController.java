@@ -9,6 +9,7 @@ import com.tekkeyah.model.enums.DonationType;
 import com.tekkeyah.exception.ResourceNotFoundException;
 import com.tekkeyah.repository.DonationRepository;
 import com.tekkeyah.service.AuthService;
+import com.tekkeyah.service.UserService;
 import com.tekkeyah.service.DonationServiceFacade;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -66,35 +67,30 @@ public class DonationController {
     @PostMapping("/monetary")
     public ResponseEntity<DonationResponse> monetary(@RequestHeader(value = "Authorization", required = false) String token,
             @RequestBody DonationRequest req) {
-        requireOwner(token, req == null ? null : req.donorId());
-        return created(facade.donate(DonationType.MONETARY, req));
+        return created(facade.donate(authService.userServiceFor(token), DonationType.MONETARY, req));
     }
 
     @PostMapping("/meal")
     public ResponseEntity<DonationResponse> meal(@RequestHeader(value = "Authorization", required = false) String token,
             @RequestBody DonationRequest req) {
-        requireOwner(token, req == null ? null : req.donorId());
-        return created(facade.donate(DonationType.MEAL, req));
+        return created(facade.donate(authService.userServiceFor(token), DonationType.MEAL, req));
     }
 
     @PostMapping("/in-kind")
     public ResponseEntity<DonationResponse> inKind(@RequestHeader(value = "Authorization", required = false) String token,
             @RequestBody DonationRequest req) {
-        requireOwner(token, req == null ? null : req.donorId());
-        return created(facade.donate(DonationType.IN_KIND, req));
+        return created(facade.donate(authService.userServiceFor(token), DonationType.IN_KIND, req));
     }
 
     @GetMapping("/history")
     public List<DonationResponse> history(@RequestHeader(value = "Authorization", required = false) String token,
             @RequestParam int donorId) {
-        requireOwner(token, donorId);
-        return facade.getHistory(donorId);
+        return facade.getHistory(authService.userServiceFor(token), donorId);
     }
 
     @GetMapping("/beneficiaries")
     public List<BeneficiaryOption> beneficiaries(@RequestHeader(value = "Authorization", required = false) String token) {
-        requireOwner(token, null); // any logged-in user; 401 otherwise
-        return facade.getBeneficiaries();
+        return facade.getBeneficiaries(authService.userServiceFor(token)); // any logged-in user
     }
 
     @GetMapping(value = "/{donationId}/receipt", produces = MediaType.TEXT_PLAIN_VALUE)
@@ -103,7 +99,7 @@ public class DonationController {
         int ownerId = donations.findById(donationId)
                 .map(d -> d.getDonor().getUser().getUserID())
                 .orElseThrow(() -> new ResourceNotFoundException("donation " + donationId + " not found"));
-        requireOwner(token, ownerId);
+        authService.userServiceFor(token).findUser(ownerId); // 403 unless it is the caller's donation
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"receipt-" + donationId + ".txt\"")
                 .body(facade.getReceiptDocument(donationId));
@@ -112,20 +108,12 @@ public class DonationController {
     @PostMapping("/tax-documents")
     public ResponseEntity<TaxDocumentResponse> taxDocument(@RequestHeader(value = "Authorization", required = false) String token,
             @RequestBody TaxDocumentRequest req) {
-        requireOwner(token, req == null ? null : req.donorId());
+        UserService users = authService.userServiceFor(token);
         if (req == null || req.donorId() == null || req.year() == null) {
             throw new IllegalArgumentException("donorId and year are required");
         }
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(facade.generateTaxDocument(req.donorId(), req.year()));
-    }
-
-    /** 401 when not logged in, 403 for someone else's donorId (missing ids are left to the facade: 400). */
-    private void requireOwner(String token, Integer donorId) {
-        var users = authService.userServiceFor(token);
-        if (donorId != null) {
-            users.findUser(donorId);
-        }
+                .body(facade.generateTaxDocument(users, req.donorId(), req.year()));
     }
 
     private static ResponseEntity<DonationResponse> created(DonationResponse body) {

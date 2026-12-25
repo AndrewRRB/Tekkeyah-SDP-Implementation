@@ -59,11 +59,11 @@ class DonationTypeLookupTest {
         LookupEntry inKind = row(DonationType.IN_KIND);
         inKind.deactivate();
         lookups.save(inKind);
-        assertThrows(IllegalStateException.class, () -> donations.donate(DonationType.IN_KIND, blankets));
-        assertTrue(donations.getHistory(donor).isEmpty());
+        assertThrows(IllegalStateException.class, () -> donations.donate(users, DonationType.IN_KIND, blankets));
+        assertTrue(donations.getHistory(users, donor).isEmpty());
 
         inKind.activate();
         lookups.save(inKind);
-        assertEquals(10.0, donations.donate(DonationType.IN_KIND, blankets).amount());
+        assertEquals(10.0, donations.donate(users, DonationType.IN_KIND, blankets).amount());
     }
 }

@@ -2,6 +2,7 @@ package com.tekkeyah.service;
 
 import com.tekkeyah.exception.DuplicateResourceException;
 import com.tekkeyah.exception.ResourceNotFoundException;
+import com.tekkeyah.model.DTO.BeneficiaryOption;
 import com.tekkeyah.model.DTO.UserResponse;
 import com.tekkeyah.model.entity.EventRegistration;
 import com.tekkeyah.model.entity.EventStatus;
@@ -272,6 +273,30 @@ public class RealUserService implements UserService {
         User user = find(id);
         requirePassword(user, password, "password is incorrect");
         remove(user);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public User findBeneficiary(int id) {
+        User user = find(id);
+        if (user.getBeneficiaryProfile() == null) {
+            throw new IllegalArgumentException("user " + id + " is not a beneficiary");
+        }
+        return user;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<BeneficiaryOption> getVerifiedBeneficiaries() {
+        return getAllUsers().stream()
+                .filter(UserResponse::verified)
+                .map(u -> new BeneficiaryOption(u.id(), u.name()))
+                .toList();
+    }
+
+    @Override
+    public User findForNotification(int id) {
+        return find(id);
     }
 
     /**

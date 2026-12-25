@@ -1,5 +1,6 @@
 package com.tekkeyah.service;
 
+import com.tekkeyah.model.DTO.BeneficiaryOption;
 import com.tekkeyah.model.DTO.UserResponse;
 import com.tekkeyah.model.entity.Admin;
 import com.tekkeyah.model.entity.User;
@@ -46,4 +47,13 @@ public interface UserService {
     void changePassword(int id, String currentPassword, String newPassword);
 
     void deleteAccount(int id, String password);
+
+    /** A verified beneficiary a donation can go to (any logged-in user). */
+    User findBeneficiary(int id);
+
+    /** Names of the verified beneficiaries, for the donation form (any logged-in user). */
+    List<BeneficiaryOption> getVerifiedBeneficiaries();
+
+    /** A user to attach as an Observer, so a message reaches them; never shown to the caller. */
+    User findForNotification(int id);
 }

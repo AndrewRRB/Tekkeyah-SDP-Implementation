@@ -64,28 +64,27 @@ public class EventController {
     @PutMapping("/{id}/start")
     public EventResponse start(@RequestHeader(value = AUTH, required = false) String token, @PathVariable int id) {
         authService.currentAdmin(token);
-        return events.startEvent(id);
+        return events.startEvent(authService.userServiceFor(token), id);
     }
 
     @PutMapping("/{id}/complete")
     public EventResponse complete(@RequestHeader(value = AUTH, required = false) String token, @PathVariable int id) {
         authService.currentAdmin(token);
-        return events.completeEvent(id);
+        return events.completeEvent(authService.userServiceFor(token), id);
     }
 
     @PutMapping("/{id}/cancel")
     public EventResponse cancel(@RequestHeader(value = AUTH, required = false) String token, @PathVariable int id,
                                 @RequestBody CancelEventRequest req) {
         authService.currentAdmin(token);
-        return events.cancelEvent(id, req.reason());
+        return events.cancelEvent(authService.userServiceFor(token), id, req.reason());
     }
 
     @PostMapping("/{id}/registrations")
     public ResponseEntity<RegistrationResponse> register(@RequestHeader(value = AUTH, required = false) String token,
                                                          @PathVariable int id, @RequestBody RegisterRequest req) {
-        requireOwner(token, req.userId());
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(events.registerForEvent(id, req.userId(), req.paymentMethod(),
+        return ResponseEntity.status(HttpStatus.CREATED) // the proxy refuses another user's id
+                .body(events.registerForEvent(authService.userServiceFor(token), id, req.userId(), req.paymentMethod(),
                         req.cardToken(), req.cardLastFour()));
     }
 
@@ -116,7 +115,7 @@ public class EventController {
     public ResponseEntity<Void> sendReminders(@RequestHeader(value = AUTH, required = false) String token,
                                               @PathVariable int id) {
         authService.currentAdmin(token);
-        events.sendReminders(id);
+        events.sendReminders(authService.userServiceFor(token), id);
         return ResponseEntity.noContent().build();
     }
 
